@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookMyTicket</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a1a;
+            color: #f0f0f0;
+        }
+        /* Slideshow background */
+        #slideshow-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+        }
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+        .slide.active {
+            opacity: 1;
+        }
+        #slideshow-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: -1;
+        }
+        /* Page transition styles */
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        /* Seat styles */
+        .seat {
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+        .seat.selected {
+            background-color: #ef4444; /* red-500 */
+            transform: scale(1.1);
+        }
+        .seat.booked {
+            background-color: #4b5563; /* gray-600 */
+            cursor: not-allowed;
+        }
+        .seat:not(.booked):hover {
+            background-color: #f87171; /* red-400 */
+            transform: scale(1.1);
+        }
+        /* Screen curve effect */
+        .screen {
+            height: 70px;
+            background-color: #374151; /* gray-700 */
+            margin: 0 auto 30px auto;
+            transform: rotateX(-45deg);
+            box-shadow: 0 3px 10px rgba(255, 255, 255, 0.7);
+            border-radius: 50% / 10px;
+        }
+        .seat-layout {
+            perspective: 1000px;
+        }
+        .nav-link {
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: background-color 0.3s;
+        }
+        .nav-link.active, .nav-link:hover {
+            background-color: #ef4444; /* red-500 */
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Slideshow Background -->
+    <div id="slideshow-container">
+        <!-- Only two image tags are needed for a seamless crossfade effect -->
+        <img src="https://images.unsplash.com/photo-1574267432553-4b4628081c31?auto=format&fit=crop&w=1920&q=80" class="slide active" alt="Cinema background">
+        <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1920&q=80" class="slide" alt="Cinema background">
+    </div>
+    <div id="slideshow-overlay"></div>
+
+
+    <!-- Main Container -->
+    <div id="app" class="max-w-4xl mx-auto">
+
+        <!-- Header -->
+        <header class="p-4 flex justify-between items-center bg-gray-900/80 backdrop-blur-sm sticky top-0 z-50 shadow-lg">
+            <div class="flex items-center space-x-3">
+                 <i class="fas fa-film text-3xl text-red-500"></i>
+                 <h1 class="text-2xl font-bold tracking-wider">BookMyTicket</h1>
+            </div>
+            <!-- Desktop Navigation & Icons -->
+            <div class="hidden md:flex items-center space-x-4">
+                <nav class="flex items-center space-x-2">
+                    <a href="#" class="nav-link active" data-page="movie-listing-page">Home</a>
+                    <a href="#" class="nav-link" data-page="events-page">Events</a>
+                    <a href="#" class="nav-link" data-page="contact-page">Contact Us</a>
+                </nav>
+                <div class="relative">
+                     <input type="text" placeholder="Search..." class="bg-gray-700 rounded-full px-4 py-1.5 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 w-48">
+                     <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                </div>
+                <button class="text-gray-300 hover:text-red-500 transition-colors" data-page="notifications-page" title="Notifications">
+                    <i class="fas fa-bell text-xl"></i>
+                </button>
+                 <button class="text-gray-300 hover:text-red-500 transition-colors" data-page="profile-page" title="Profile">
+                    <i class="fas fa-user-circle text-xl"></i>
+                </button>
+            </div>
+             <!-- Mobile Menu Button -->
+            <div class="flex items-center space-x-4 md:hidden">
+                <button id="mobile-menu-btn" class="text-gray-300 hover:text-white"><i class="fas fa-bars text-xl"></i></button>
+            </div>
+        </header>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-gray-800 p-4">
+            <div class="relative mb-4">
+                 <input type="text" placeholder="Search for movies, events..." class="bg-gray-700 rounded-full px-4 py-2 pl-10 text-sm focus:outline-none w-full">
+                 <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            </div>
+            <a href="#" class="block py-2 text-center nav-link active" data-page="movie-listing-page">Home</a>
+            <a href="#" class="block py-2 text-center nav-link" data-page="events-page">Events</a>
+            <a href="#" class="block py-2 text-center nav-link" data-page="contact-page">Contact Us</a>
+            <a href="#" class="block py-2 text-center nav-link" data-page="notifications-page">Notifications</a>
+            <a href="#" class="block py-2 text-center nav-link" data-page="profile-page">Profile</a>
+        </div>
+
+
+        <!-- Movie Listing Page -->
+        <div id="movie-listing-page" class="page active p-4">
+            <h2 class="text-2xl font-semibold mb-6 border-l-4 border-red-500 pl-3">Now Showing in Mumbai</h2>
+            <div id="movie-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
+                <!-- Movies will be dynamically inserted here -->
+            </div>
+        </div>
+
+        <!-- Movie Details Page -->
+        <div id="movie-details-page" class="page p-4">
+            <button id="back-to-movies" class="mb-4 text-red-400 hover:text-red-500 transition duration-300">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Movies
+            </button>
+            <div id="movie-details-content" class="flex flex-col md:flex-row gap-8">
+                 <!-- Movie details will be dynamically inserted here -->
+            </div>
+             <div id="date-selection" class="mt-8">
+                <!-- Dates will be dynamically inserted here -->
+            </div>
+             <div id="showtimes" class="mt-8">
+                <!-- Showtimes will be dynamically inserted here -->
+            </div>
+            <div id="comments-section" class="mt-8">
+                <!-- Comments will be dynamically inserted here -->
+            </div>
+        </div>
+
+        <!-- Seat Selection Page -->
+        <div id="seat-selection-page" class="page p-4">
+            <div id="seat-selection-header" class="flex justify-between items-center mb-4">
+                <div>
+                     <button id="back-to-details" class="text-red-400 hover:text-red-500 transition duration-300">
+                        <i class="fas fa-arrow-left mr-2"></i>Back
+                    </button>
+                    <h2 id="seat-movie-title" class="text-xl md:text-2xl font-bold"></h2>
+                    <p id="seat-movie-info" class="text-sm text-gray-400"></p>
+                </div>
+            </div>
+
+            <div class="seat-layout my-8">
+                 <div class="screen w-3/4 md:w-1/2"></div>
+                <div id="seat-map" class="grid grid-cols-10 md:grid-cols-16 gap-2 w-full max-w-lg mx-auto">
+                    <!-- Seats will be dynamically generated here -->
+                </div>
+            </div>
+
+             <div class="flex justify-center space-x-6 text-sm text-gray-400 my-6">
+                <div class="flex items-center"><div class="w-4 h-4 bg-gray-700 rounded-sm mr-2"></div><span>Available</span></div>
+                <div class="flex items-center"><div class="w-4 h-4 bg-red-500 rounded-sm mr-2"></div><span>Selected</span></div>
+                <div class="flex items-center"><div class="w-4 h-4 bg-gray-600 rounded-sm mr-2"></div><span>Booked</span></div>
+            </div>
+
+            <div id="booking-summary-banner" class="fixed bottom-0 left-0 right-0 bg-gray-900 p-4 shadow-2xl transform translate-y-full transition-transform duration-300">
+                <div class="max-w-4xl mx-auto flex justify-between items-center">
+                    <div>
+                        <p class="font-semibold"><span id="selected-seats-count">0</span> Tickets</p>
+                        <p class="text-lg font-bold">₹<span id="total-price">0</span></p>
+                    </div>
+                    <button id="proceed-btn" class="bg-red-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-red-700 disabled:bg-gray-500 disabled:cursor-not-allowed" disabled>
+                        Proceed to Pay
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confirmation Page -->
+        <div id="confirmation-page" class="page p-8 text-center">
+             <div class="bg-gray-800 p-8 rounded-lg max-w-md mx-auto shadow-xl">
+                <i class="fas fa-check-circle text-green-500 text-6xl mb-4"></i>
+                <h2 class="text-3xl font-bold mb-2">Booking Confirmed!</h2>
+                <p class="text-gray-400 mb-6">Your tickets for <strong id="confirm-movie-title"></strong> are confirmed.</p>
+                <div class="text-left bg-gray-700 p-4 rounded-lg">
+                    <p class="mb-2"><strong>Show Time:</strong> <span id="confirm-showtime"></span></p>
+                    <p class="mb-2"><strong>Seats:</strong> <span id="confirm-seats" class="font-mono"></span></p>
+                    <p class="mb-2"><strong>Total Paid:</strong> ₹<span id="confirm-price"></span></p>
+                </div>
+                <button id="home-btn" class="mt-8 bg-red-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-red-700">
+                    Book Another Ticket
+                </button>
+            </div>
+        </div>
+
+        <!-- Payment Page -->
+        <div id="payment-page" class="page p-4">
+            <button id="back-to-seats" class="mb-4 text-red-400 hover:text-red-500 transition duration-300">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Seat Selection
+            </button>
+            <div class="bg-gray-800 p-6 md:p-8 rounded-lg max-w-lg mx-auto shadow-xl">
+                <h2 class="text-2xl md:text-3xl font-bold mb-2 text-center">Complete Your Payment</h2>
+                <p class="text-center text-gray-300 text-lg mb-6">Amount to Pay: <strong class="text-white">₹<span id="payment-total"></span></strong></p>
+
+                <!-- Payment Options Accordion -->
+                <div id="payment-options" class="space-y-3">
+                    <!-- UPI -->
+                    <div>
+                        <button class="payment-option-header w-full text-left flex justify-between items-center bg-gray-700 p-4 rounded-lg font-semibold hover:bg-gray-600 transition-colors">
+                            <span><i class="fas fa-mobile-alt mr-3"></i>UPI</span>
+                            <i class="fas fa-chevron-down transform transition-transform"></i>
+                        </button>
+                        <div class="payment-option-content hidden p-4 bg-gray-700/50 rounded-b-lg">
+                            <label for="upi-id" class="block text-sm text-gray-300 mb-2">Enter your UPI ID:</label>
+                            <input type="text" id="upi-id" placeholder="yourname@bank" class="w-full bg-gray-600 rounded border border-gray-500 focus:border-red-500 p-2 text-white mb-3">
+                            <button class="pay-now-btn w-full bg-red-600 text-white py-2.5 rounded-lg font-semibold hover:bg-red-700">Pay Now</button>
+                        </div>
+                    </div>
+                    <!-- Credit/Debit Card -->
+                    <div>
+                        <button class="payment-option-header w-full text-left flex justify-between items-center bg-gray-700 p-4 rounded-lg font-semibold hover:bg-gray-600 transition-colors">
+                             <span><i class="far fa-credit-card mr-3"></i>Credit/Debit Card</span>
+                             <i class="fas fa-chevron-down transform transition-transform"></i>
+                        </button>
+                        <div class="payment-option-content hidden p-4 bg-gray-700/50 rounded-b-lg space-y-3">
+                             <div>
+                                <label for="card-number" class="block text-sm text-gray-300 mb-1">Card Number</label>
+                                <input type="text" id="card-number" placeholder="XXXX XXXX XXXX XXXX" class="w-full bg-gray-600 rounded border border-gray-500 p-2 text-white">
+                            </div>
+                            <div class="flex space-x-3">
+                                <div class="w-1/2">
+                                    <label for="card-expiry" class="block text-sm text-gray-300 mb-1">Expiry Date</label>
+                                    <input type="text" id="card-expiry" placeholder="MM/YY" class="w-full bg-gray-600 rounded border border-gray-500 p-2 text-white">
+                                </div>
+                                <div class="w-1/2">
+                                    <label for="card-cvv" class="block text-sm text-gray-300 mb-1">CVV</label>
+                                    <input type="text" id="card-cvv" placeholder="XXX" class="w-full bg-gray-600 rounded border border-gray-500 p-2 text-white">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="card-name" class="block text-sm text-gray-300 mb-1">Name on Card</label>
+                                <input type="text" id="card-name" placeholder="John Doe" class="w-full bg-gray-600 rounded border border-gray-500 p-2 text-white">
+                            </div>
+                            <button class="pay-now-btn w-full bg-red-600 text-white py-2.5 rounded-lg font-semibold hover:bg-red-700 mt-2">Pay Now</button>
+                        </div>
+                    </div>
+                    <!-- Net Banking -->
+                     <div>
+                        <button class="payment-option-header w-full text-left flex justify-between items-center bg-gray-700 p-4 rounded-lg font-semibold hover:bg-gray-600 transition-colors">
+                            <span><i class="fas fa-university mr-3"></i>Net Banking</span>
+                            <i class="fas fa-chevron-down transform transition-transform"></i>
+                        </button>
+                        <div class="payment-option-content hidden p-4 bg-gray-700/50 rounded-b-lg">
+                            <label for="net-banking-select" class="block text-sm text-gray-300 mb-2">Select your bank:</label>
+                            <select id="net-banking-select" class="w-full bg-gray-600 rounded border border-gray-500 p-2 text-white mb-3">
+                                <option>State Bank of India</option>
+                                <option>HDFC Bank</option>
+                                <option>ICICI Bank</option>
+                                <option>Axis Bank</option>
+                                <option>Kotak Mahindra Bank</option>
+                                <option>Other Bank</option>
+                            </select>
+                            <button class="pay-now-btn w-full bg-red-600 text-white py-2.5 rounded-lg font-semibold hover:bg-red-700">Proceed to Bank</button>
+                        </div>
+                    </div>
+                    <!-- Mobile Wallets -->
+                    <div>
+                        <button class="payment-option-header w-full text-left flex justify-between items-center bg-gray-700 p-4 rounded-lg font-semibold hover:bg-gray-600 transition-colors">
+                            <span><i class="fas fa-wallet mr-3"></i>Mobile Wallets</span>
+                            <i class="fas fa-chevron-down transform transition-transform"></i>
+                        </button>
+                        <div class="payment-option-content hidden p-4 bg-gray-700/50 rounded-b-lg">
+                           <div class="grid grid-cols-2 gap-4">
+                               <button class="pay-now-btn flex items-center justify-center p-3 bg-gray-600 rounded-lg hover:bg-gray-500"><img src="https://placehold.co/80x30/FFFFFF/000000?text=Paytm" alt="Paytm"></button>
+                               <button class="pay-now-btn flex items-center justify-center p-3 bg-gray-600 rounded-lg hover:bg-gray-500"><img src="https://placehold.co/80x30/FFFFFF/000000?text=PhonePe" alt="PhonePe"></button>
+                               <button class="pay-now-btn flex items-center justify-center p-3 bg-gray-600 rounded-lg hover:bg-gray-500"><img src="https://placehold.co/80x30/FFFFFF/000000?text=GPay" alt="Google Pay"></button>
+                               <button class="pay-now-btn flex items-center justify-center p-3 bg-gray-600 rounded-lg hover:bg-gray-500"><img src="https://placehold.co/80x30/FFFFFF/000000?text=AmazonPay" alt="Amazon Pay"></button>
+                           </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Events Page -->
+        <div id="events-page" class="page p-8 text-center">
+            <div class="bg-gray-800 p-8 rounded-lg max-w-lg mx-auto shadow-xl">
+                <i class="fas fa-calendar-alt text-red-500 text-6xl mb-4"></i>
+                <h2 class="text-3xl font-bold mb-2">Upcoming Events</h2>
+                <p class="text-gray-400">Stay tuned for exciting events coming soon!</p>
+                <!-- Event content would go here -->
+            </div>
+        </div>
+
+        <!-- Contact Us Page -->
+        <div id="contact-page" class="page p-8">
+            <div class="bg-gray-800 p-8 rounded-lg max-w-lg mx-auto shadow-xl">
+                <h2 class="text-3xl font-bold mb-6 text-center">Contact Us</h2>
+                <form>
+                    <div class="mb-4">
+                        <label for="name" class="block text-gray-300 mb-2">Name</label>
+                        <input type="text" id="name" class="w-full bg-gray-700 rounded border border-gray-600 focus:border-red-500 p-2 text-white">
+                    </div>
+                    <div class="mb-4">
+                        <label for="email" class="block text-gray-300 mb-2">Email</label>
+                        <input type="email" id="email" class="w-full bg-gray-700 rounded border border-gray-600 focus:border-red-500 p-2 text-white">
+                    </div>
+                    <div class="mb-4">
+                        <label for="message" class="block text-gray-300 mb-2">Message</label>
+                        <textarea id="message" rows="4" class="w-full bg-gray-700 rounded border border-gray-600 focus:border-red-500 p-2 text-white"></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-red-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-red-700">Send Message</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+        <!-- Notifications Page -->
+        <div id="notifications-page" class="page p-8 text-center">
+            <div class="bg-gray-800 p-8 rounded-lg max-w-lg mx-auto shadow-xl">
+                <i class="fas fa-bell text-red-500 text-6xl mb-4"></i>
+                <h2 class="text-3xl font-bold mb-2">Notifications</h2>
+                <p class="text-gray-400">You have no new notifications.</p>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div id="profile-page" class="page p-8 text-center">
+            <div class="bg-gray-800 p-8 rounded-lg max-w-lg mx-auto shadow-xl">
+                <i class="fas fa-user-circle text-red-500 text-6xl mb-4"></i>
+                <h2 class="text-3xl font-bold mb-2">My Profile</h2>
+                <p class="text-gray-400">Manage your account settings here.</p>
+            </div>
+        </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- DATA ---
+            const movies = [
+                {
+                    id: 1,
+                    title: "Jawan",
+                    poster: "https://static1.colliderimages.com/wordpress/wp-content/uploads/2023/08/jawan-poster-shah-rukh-khan.jpg",
+                    genre: "Action, Thriller",
+                    duration: "2h 49m",
+                    rating: 8.4,
+                    description: "An emotional journey of a man who is set to rectify the wrongs in society, in an attempt to get even with his past, driven by a personal vendetta while keeping up a promise made years ago.",
+                    showtimes: ["10:00 AM", "01:30 PM", "05:00 PM", "09:00 PM"],
+                    price: 250,
+                    cast: [
+                        { name: 'Shah Rukh Khan', role: 'Actor', image: 'https://wallpapers.com/images/hd/shahrukh-khan-hd-casual-look-5p75qxxjqpezsdrj.jpg' },
+                        { name: 'Nayanthara', role: 'Actor', image: 'https://wallpaperaccess.com/full/1281365.jpg' },
+                        { name: 'Vijay Sethupathi', role: 'Actor', image: 'https://wallpapers.com/images/hd/vijay-sethupathi-black-shirt-smiling-hd-g7iia1l7pnmr0of9.jpg' },
+                        { name: 'Atlee', role: 'Director', image: 'https://ntmedia.in/wp-content/uploads/2024/04/atlee6.jpg' }
+                    ],
+                    comments: [
+                        { user: 'Cinephile_Anu', avatar: 'https://placehold.co/40x40/E63946/FFFFFF?text=A', timestamp: '2 days ago', text: 'Absolutely electrifying! SRK delivers a powerhouse performance. A must-watch!' },
+                        { user: 'Rohit_Reviews', avatar: 'https://placehold.co/40x40/F4A261/FFFFFF?text=R', timestamp: '1 day ago', text: 'The action sequences are top-notch. Atlee\'s direction is brilliant.' }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: "Pathaan",
+                    poster: "https://static1.colliderimages.com/wordpress/wp-content/uploads/2022/12/pathaan-poster-hindi.jpeg",
+                    genre: "Action, Thriller",
+                    duration: "2h 26m",
+                    rating: 7.8,
+                    description: "An Indian RAW agent, Pathaan, gets to know of a major impending attack against India, mounted by a mercenary group led by a former RAW agent, Jim, who has gone rogue.",
+                    showtimes: ["11:00 AM", "02:30 PM", "06:00 PM", "09:30 PM"],
+                    price: 220,
+                    cast: [
+                        { name: 'Shah Rukh Khan', role: 'Actor', image: 'https://wallpapers.com/images/hd/shahrukh-khan-hd-casual-look-5p75qxxjqpezsdrj.jpg' },
+                        { name: 'Deepika Padukone', role: 'Actor', image: 'https://img.indiaforums.com/media/800x0/65/9458-deepika-padukone.webp' },
+                        { name: 'John Abraham', role: 'Actor', image: 'https://wallpapers.com/images/hd/john-abraham-in-suit-f78a0n0rd6mpdc4n.jpg' },
+                        { name: 'Siddharth Anand', role: 'Director', image: 'https://images.mid-day.com/images/images/2023/mar/Siddharth-Anand-uj_d.jpg' }
+                    ],
+                    comments: [
+                        { user: 'MovieMaven', avatar: 'https://placehold.co/40x40/2A9D8F/FFFFFF?text=M', timestamp: '5 days ago', text: 'Slick action and a gripping plot. Loved the chemistry between the leads.' }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: "Gadar 2",
+                    poster: "https://stat4.bollywoodhungama.in/wp-content/uploads/2023/07/Gadar-2-4.jpg",
+                    genre: "Action, Drama",
+                    duration: "2h 50m",
+                    rating: 8.0,
+                    description: "During the Indo-Pakistani War of 1971, Tara Singh returns to Pakistan to bring his son, Charanjeet, back home.",
+                    showtimes: ["10:30 AM", "02:00 PM", "05:30 PM", "08:30 PM"],
+                    price: 200,
+                    cast: [
+                        { name: 'Sunny Deol', role: 'Actor', image: 'https://wallpapers.com/images/hd/sunny-deol-selfie-00rtj7iv3942dyov.jpg' },
+                        { name: 'Ameesha Patel', role: 'Actor', image: 'https://www.hindustantimes.com/ht-img/img/2024/06/09/1600x900/ameesha_patel_age_1717928727613_1717928738705.jpg' },
+                        { name: 'Utkarsh Sharma', role: 'Actor', image: 'https://hamaraphotos.com/wp-content/uploads/2023/08/Utkarsh-Sharma-at-Gadar-2-Success-Party-on-25th-August-2023.jpg' },
+                        { name: 'Anil Sharma', role: 'Director', image: 'https://images.assettype.com/freepressjournal/import/2018/04/Anil-Sharma.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 4,
+                    title: "OMG 2",
+                    poster: "https://149354933.v2.pressablecdn.com/wp-content/uploads/2023/07/OMG-2-4x5-Insta_.jpg",
+                    genre: "Comedy, Drama",
+                    duration: "2h 36m",
+                    rating: 8.2,
+                    description: "An unhappy civilian, Kanti Sharan Mudgal, takes the legal route to make comprehensive education mandatory in schools after a personal tragedy.",
+                    showtimes: ["09:30 AM", "12:30 PM", "04:00 PM", "07:00 PM"],
+                    price: 230,
+                    cast: [
+                        { name: 'Akshay Kumar', role: 'Actor', image: 'https://wallpapers.com/images/hd/akshay-kumar-background-efi5wvctapoa47ma.jpg' },
+                        { name: 'Pankaj Tripathi', role: 'Actor', image: 'https://wallpapercave.com/wp/wp5739576.jpg' },
+                        { name: 'Yami Gautam', role: 'Actor', image: 'https://rare-gallery.com/uploads/posts/322774-Yami-Gautam-Indian-4K-iphone-wallpaper.jpg' },
+                        { name: 'Amit Rai', role: 'Director', image: 'https://wikibio.in/wp-content/uploads/2023/08/Amit-Rai.jpg' }
+                    ],
+                    comments: [
+                        { user: 'Viewer2024', avatar: 'https://placehold.co/40x40/264653/FFFFFF?text=V', timestamp: '1 week ago', text: 'A thought-provoking film with powerful performances. Pankaj Tripathi is a legend.' }
+                    ]
+                },
+                {
+                    id: 5,
+                    title: "Fighter",
+                    poster: "https://static1.colliderimages.com/wordpress/wp-content/uploads/2024/01/fighter-poster.jpg",
+                    genre: "Action, Aerial",
+                    duration: "2h 46m",
+                    rating: 8.5,
+                    description: "Top IAF aviators handpicked from across the country unite for a mission that will make them heroes for life. They combat internal and external battles, navigating the skies and their own relationships.",
+                    showtimes: ["10:15 AM", "01:45 PM", "05:15 PM", "09:15 PM"],
+                    price: 280,
+                    cast: [
+                        { name: 'Hrithik Roshan', role: 'Actor', image: 'https://wallpapers.com/images/hd/hrithik-roshan-body-in-jacket-qpt9j933gdzynuj5.jpg' },
+                        { name: 'Deepika Padukone', role: 'Actor', image: 'https://img.indiaforums.com/media/800x0/65/9458-deepika-padukone.webp' },
+                        { name: 'Anil Kapoor', role: 'Actor', image: 'https://wallpapers.com/images/featured/anil-kapoor-s7jb52dangel7qx1.jpg' },
+                        { name: 'Siddharth Anand', role: 'Director', image: 'https://images.mid-day.com/images/images/2023/mar/Siddharth-Anand-uj_d.jpg' }
+                    ],
+                    comments: [
+                        { user: 'Patriot_Priya', avatar: 'https://placehold.co/40x40/E76F51/FFFFFF?text=P', timestamp: '3 days ago', text: 'The aerial combat scenes gave me goosebumps! A true tribute to the IAF.' }
+                    ]
+                },
+                 {
+                    id: 6,
+                    title: "Animal",
+                    poster: "https://juksun.com/wp-content/uploads/2023/02/Animal-Movie-Poster-2.jpg",
+                    genre: "Action, Crime, Drama",
+                    duration: "3h 21m",
+                    rating: 7.9,
+                    description: "A son's obsessive love for his father takes him on a path of revenge and destruction, leading to a deadly gang war.",
+                    showtimes: ["09:00 AM", "01:00 PM", "06:00 PM", "10:00 PM"],
+                    price: 300,
+                    cast: [
+                        { name: 'Ranbir Kapoor', role: 'Actor', image: 'https://www.m9.news/wp-content/uploads/2025/10/ranbir-kapoor-in-ramayana-transformation-1536x864.jpg' },
+                        { name: 'Anil Kapoor', role: 'Actor', image: 'https://wallpapers.com/images/featured/anil-kapoor-s7jb52dangel7qx1.jpg' },
+                        { name: 'Bobby Deol', role: 'Actor', image: 'https://wallpaperaccess.com/full/9843395.jpg' },
+                        { name: 'Sandeep Vanga', role: 'Director', image: 'https://www.m9.news/wp-content/uploads/2023/11/Sandeep-Reddy-Vanga.jpg' }
+                    ],
+                    comments: [
+                         { user: 'CinemaCritic', avatar: 'https://placehold.co/40x40/8E9AAF/FFFFFF?text=C', timestamp: '10 hours ago', text: 'Intense and raw. Ranbir Kapoor\'s performance is on another level.' },
+                         { user: 'FanGirl_99', avatar: 'https://placehold.co/40x40/FFCDB2/000000?text=F', timestamp: '2 hours ago', text: 'OMG what a movie!! Mind blown.' }
+                    ]
+                },
+                 {
+                    id: 7,
+                    title: "Kalki 2898 AD",
+                    poster: "https://juksun.com/wp-content/uploads/2023/07/Kalki-2898-AD-Poster.jpg",
+                    genre: "Sci-Fi, Action",
+                    duration: "3h 1m",
+                    rating: 9.0,
+                    description: "In a dystopian future, a new hero emerges to save the world from dark forces. A modern-day avatar of Vishnu, Kalki, is prophesied to appear and end the darkness.",
+                    showtimes: ["10:45 AM", "02:15 PM", "06:45 PM", "10:15 PM"],
+                    price: 350,
+                    cast: [
+                        { name: 'Prabhas', role: 'Actor', image: 'https://wallpapers.com/images/hd/darling-prabhas-movie-actor-portrait-3i04snsll4uvqx8c.jpg' },
+                        { name: 'Deepika Padukone', role: 'Actor', image: 'https://img.indiaforums.com/media/800x0/65/9458-deepika-padukone.webp' },
+                        { name: 'Amitabh Bachchan', role: 'Actor', image: 'https://i.pinimg.com/originals/c0/4f/d8/c04fd829b2c394917f292ef9974941c7.jpg' },
+                        { name: 'Nag Ashwin', role: 'Director', image: 'https://m.media-amazon.com/images/M/MV5BOTYwMDZiZDAtZmFlOC00ODI1LTg1MGYtMTZkYzc5MTlkYWU1XkEyXkFqcGc@._V1_.jpg' }
+                    ],
+                    comments: [
+                        { user: 'SciFi_Nerd', avatar: 'https://placehold.co/40x40/9B5DE5/FFFFFF?text=S', timestamp: 'Just now', text: 'Can\'t wait for this one! The visuals look insane.' }
+                    ]
+                },
+                {
+                    id: 8,
+                    title: "Pushpa 2: The Rule",
+                    poster: "https://image.tmdb.org/t/p/original/gpNcQfQ4YGtFwEcrjcK9HxVM2KF.jpg",
+                    genre: "Action, Crime",
+                    duration: "2h 58m",
+                    rating: 8.8,
+                    description: "Pushpa Raj's rise in the world of red sandalwood smuggling continues, but he now faces bigger challenges and more dangerous enemies.",
+                    showtimes: ["11:30 AM", "03:00 PM", "07:30 PM", "10:45 PM"],
+                    price: 320,
+                    cast: [
+                        { name: 'Allu Arjun', role: 'Actor', image: 'https://wallpapers.com/images/hd/allu-arjun-1080-x-2280-picture-rpkbz8rbeht1mwkk.jpg' },
+                        { name: 'Fahadh Faasil', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/fahadh-faasil/pictures/original/fahadh-faasil_3215571.jpg' },
+                        { name: 'Rashmika Mandanna', role: 'Actor', image: 'https://wallpapers.com/images/hd/rashmika-mandanna-hd-smile-feomzugsy15rtx1e.jpg' },
+                        { name: 'Sukumar', role: 'Director', image: 'https://images.filmibeat.com/ph-big/2024/12/who-is-pushpa-2-director-sukumar-know-everything-about-the-talented-director1733288680_0.jpg' }
+                    ],
+                    comments: []
+                },
+                // Added 42+ new movies below
+                {
+                    id: 9,
+                    title: "3 Idiots",
+                    poster: "https://m.media-amazon.com/images/M/MV5BNTkyOGVjMGEtNmQzZi00NzFlLTlhOWQtODYyMDc2ZGJmYzFhXkEyXkFqcGdeQXVyNjU0OTQ0OTY@._V1_.jpg",
+                    genre: "Comedy, Drama",
+                    duration: "2h 50m",
+                    rating: 8.4,
+                    description: "Two friends are searching for their long lost companion. They revisit their college days and recall the memories of their friend who inspired them to think differently, even as the rest of the world called them 'idiots'.",
+                    showtimes: ["10:00 AM", "02:00 PM", "06:00 PM", "10:00 PM"],
+                    price: 180,
+                    cast: [
+                        { name: 'Aamir Khan', role: 'Actor', image: 'https://wallpapers.com/images/hd/aamir-khan-portrait-image-oilvz979ulphcbgt.jpg' },
+                        { name: 'R. Madhavan', role: 'Actor', image: 'https://image.tmdb.org/t/p/original/gaDrAdXxIrbBRCd9cX8YvJDEuLb.jpg' },
+                        { name: 'Sharman Joshi', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/sharman-joshi/pictures/original/sharman-joshi_1270879.jpg' },
+                        { name: 'Rajkumar Hirani', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/rajkumar-hirani/pictures/original/rajkumar-hirani_1322451.jpg' }
+                    ],
+                    comments: [
+                        { user: 'NostalgiaKing', avatar: 'https://placehold.co/40x40/0077B6/FFFFFF?text=N', timestamp: '1 month ago', text: 'A timeless classic. Still makes me laugh and cry.' }
+                    ]
+                },
+                {
+                    id: 10,
+                    title: "Dangal",
+                    poster: "https://www.themoviedb.org/t/p/original/cJRPOLEexI7qp2DKtFfCh7YaaUG.jpg",
+                    genre: "Drama, Action",
+                    duration: "2h 41m",
+                    rating: 8.3,
+                    description: "Former wrestler Mahavir Singh Phogat and his two wrestler daughters struggle towards glory at the Commonwealth Games in the face of societal oppression.",
+                    showtimes: ["11:15 AM", "03:15 PM", "07:15 PM"],
+                    price: 260,
+                    cast: [
+                        { name: 'Aamir Khan', role: 'Actor', image: 'https://wallpapers.com/images/hd/aamir-khan-portrait-image-oilvz979ulphcbgt.jpg' },
+                        { name: 'Sakshi Tanwar', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/sakshi-tanwar/pictures/original/sakshi-tanwar_2078850.jpg' },
+                        { name: 'Fatima Sana Shaikh', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/fatima-sana-shaikh/pictures/original/fatima-sana-shaikh_2640290.jpg' },
+                        { name: 'Nitesh Tiwari', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/nitesh-tiwari/pictures/original/nitesh-tiwari_1925236.jpg' }
+                    ],
+                    comments: [
+                        { user: 'SportsFan', avatar: 'https://placehold.co/40x40/F15C22/FFFFFF?text=S', timestamp: '2 weeks ago', text: 'So inspiring! Aamir Khan\'s transformation was incredible.' }
+                    ]
+                },
+                {
+                    id: 11,
+                    title: "RRR",
+                    poster: "https://wallpapercave.com/wp/wp13464642.jpg",
+                    genre: "Action, Drama",
+                    duration: "3h 7m",
+                    rating: 7.8,
+                    description: "A fictitious story about two legendary revolutionaries and their journey away from home before they started fighting for their country in the 1920s.",
+                    showtimes: ["10:30 AM", "02:30 PM", "07:30 PM"],
+                    price: 350,
+                    cast: [
+                        { name: 'N. T. Rama Rao Jr.', role: 'Actor', image: 'https://www.wallpaperuse.com/wallp/50-502492_m.jpg' },
+                        { name: 'Ram Charan', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/ram-charan/pictures/original/ram-charan_1536808.jpg' },
+                        { name: 'Alia Bhatt', role: 'Actor', image: 'https://4kwallpapers.com/images/wallpapers/alia-bhatt-bollywood-actress-portrait-black-background-1440x2560-930.jpg' },
+                        { name: 'S. S. Rajamouli', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/s-s-rajamouli/pictures/original/s-s-rajamouli_1758956.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 12,
+                    title: "K.G.F: Chapter 2",
+                    poster: "https://wallpapercave.com/wp/wp11144131.jpg",
+                    genre: "Action, Crime",
+                    duration: "2h 48m",
+                    rating: 8.3,
+                    description: "In the blood-soaked Kolar Gold Fields, Rocky's name strikes fear into his foes. While his allies look up to him, the government sees him as a threat to law and order.",
+                    showtimes: ["10:00 AM", "01:45 PM", "05:30 PM", "09:15 PM"],
+                    price: 320,
+                    cast: [
+                        { name: 'Yash', role: 'Actor', image: 'https://wallpapers.com/images/hd/yash-character-rocking-star-yash-4k-5ryhweqeztodlr5z.jpg' },
+                        { name: 'Sanjay Dutt', role: 'Actor', image: 'https://wallpapers.com/images/hd/sanjay-dutt-actor-headshot-akmh1pttbvd5hlfv.jpg' },
+                        { name: 'Raveena Tandon', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/raveena-tandon/pictures/original/raveena-tandon_2437214.jpg' },
+                        { name: 'Prashanth Neel', role: 'Director', image: 'https://www.cinejosh.com/newsimg/newsmainimg/happy-birthday-to-pathbreaking-director-prashanth-neel_b_0406240923.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 13,
+                    title: "Brahmastra Part One: Shiva",
+                    poster: "https://wallpapercave.com/wp/wp12075317.jpg",
+                    genre: "Action, Fantasy",
+                    duration: "2h 47m",
+                    rating: 6.1,
+                    description: "The story of Shiva – a young man on the brink of an epic love, with a girl named Isha. But their world is turned upside down when Shiva learns that he has a mysterious connection to the Brahmāstra... and a great power within him that he doesn’t understand just yet - the power of Fire.",
+                    showtimes: ["11:00 AM", "03:00 PM", "07:00 PM"],
+                    price: 290,
+                    cast: [
+                        { name: 'Ranbir Kapoor', role: 'Actor', image: 'https://www.m9.news/wp-content/uploads/2025/10/ranbir-kapoor-in-ramayana-transformation-1536x864.jpg' },
+                        { name: 'Alia Bhatt', role: 'Actor', image: 'https://4kwallpapers.com/images/wallpapers/alia-bhatt-bollywood-actress-portrait-black-background-1440x2560-930.jpg' },
+                        { name: 'Amitabh Bachchan', role: 'Actor', image: 'https://i.pinimg.com/originals/c0/4f/d8/c04fd829b2c394917f292ef9974941c7.jpg' },
+                        { name: 'Ayan Mukerji', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/ayan-mukherjee/pictures/original/ayan-mukherjee_2451660.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 14,
+                    title: "Shershaah",
+                    poster: "https://m.media-amazon.com/images/M/MV5BMjk1NzcwMDUtNDU4ZC00MzlhLTkzZjAtM2MxMTRjZGE0ODdhXkEyXkFqcGdeQXVyODE5NzE3OTE@._V1_FMjpg_UX1000_.jpg",
+                    genre: "War, Drama",
+                    duration: "2h 15m",
+                    rating: 8.3,
+                    description: "The story of PVC awardee Indian soldier Capt. Vikram Batra, whose bravery and unflinching courage in chasing the Pakistani soldiers out of Indian territory contributed immensely in India's win in the Kargil War.",
+                    showtimes: ["10:45 AM", "02:15 PM", "05:45 PM"],
+                    price: 210,
+                    cast: [
+                        { name: 'Sidharth Malhotra', role: 'Actor', image: 'https://wallpapers.com/images/hd/sidharth-malhotra-pointing-etr7d7bewnm00mkt.jpg' },
+                        { name: 'Kiara Advani', role: 'Actor', image: 'https://4kwallpapers.com/images/wallpapers/kiara-advani-portrait-beautiful-actress-indian-actress-1290x2796-6945.jpg' },
+                        { name: 'Shiv Panditt', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/shiv-pandit/pictures/original/shiv-pandit_3284548.jpg' },
+                        { name: 'Vishnuvardhan', role: 'Director', image: 'https://alchetron.com/cdn/vishnuvardhan-director-632ac358-0181-44eb-aebe-791b77a4cc5-resize-750.jpeg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 15,
+                    title: "Laal Singh Chaddha",
+                    poster: "https://www.themoviedb.org/t/p/original/rZSTovDCCCLgr1kIQeec4fguGuD.jpg",
+                    genre: "Comedy, Drama, Romance",
+                    duration: "2h 39m",
+                    rating: 6.4,
+                    description: "Laal Singh Chaddha, a simple man whose extraordinary journey will fill you with love, warmth, happiness and will also make you laugh.",
+                    showtimes: ["10:00 AM", "01:30 PM", "05:00 PM"],
+                    price: 240,
+                    cast: [
+                        { name: 'Aamir Khan', role: 'Actor', image: 'https://wallpapers.com/images/hd/aamir-khan-portrait-image-oilvz979ulphcbgt.jpg' },
+                        { name: 'Kareena Kapoor Khan', role: 'Actor', image: 'https://i.pinimg.com/originals/24/1c/06/241c069db17f516ac9ec987daa289a72.jpg' },
+                        { name: 'Naga Chaitanya', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/naga-chaitanya-akkineni/pictures/original/naga-chaitanya-akkineni_3449897.jpg' },
+                        { name: 'Advait Chandan', role: 'Director', image: 'https://starsunfolded.com/wp-content/uploads/2017/10/Advait-Chandan.jpghttps://www.themoviedb.org/t/p/w220_and_h330_face/ad4.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 16,
+                    title: "Sooryavanshi",
+                    poster: "https://m.media-amazon.com/images/M/MV5BNDI3M2E5ZGQtZjVlNS00NzFhLTg0NTAtZDZmOTBjODg3ZDQ1XkEyXkFqcGdeQXVyNzkxOTEyMjI@._V1_FMjpg_UX1000_.jpg",
+                    genre: "Action, Thriller",
+                    duration: "2h 25m",
+                    rating: 6.6,
+                    description: "A fearless, faithful albeit slightly forgetful Mumbai cop, Veer Sooryavanshi, the chief of the Anti-Terrorism Squad in India, tries to protect Mumbai from one of the deadliest attacks in history.",
+                    showtimes: ["11:30 AM", "02:45 PM", "06:15 PM"],
+                    price: 270,
+                    cast: [
+                        { name: 'Akshay Kumar', role: 'Actor', image: 'https://wallpapers.com/images/hd/akshay-kumar-background-efi5wvctapoa47ma.jpg' },
+                        { name: 'Katrina Kaif', role: 'Actor', image: 'https://www.hdwallpapers.in/download/katrina_kaif_photoshoot_4k-1440x2560.jpg' },
+                        { name: 'Ajay Devgn', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/ajay-devgn/pictures/original/ajay-devgn_504678.jpg' },
+                        { name: 'Rohit Shetty', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/rohit-shetty/pictures/original/rohit-shetty_1844208.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 17,
+                    title: "Dune: Part Two",
+                    poster: "https://mlpnk72yciwc.i.optimole.com/cqhiHLc.IIZS~2ef73/w:auto/h:auto/q:75/https://bleedingcool.com/wp-content/uploads/2023/05/DUNE2_VERT_Tsr_2764x4096_DOM_REV.jpg",
+                    genre: "Sci-Fi, Adventure",
+                    duration: "2h 46m",
+                    rating: 8.3,
+                    description: "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.",
+                    showtimes: ["10:00 AM", "01:45 PM", "05:30 PM", "09:15 PM"],
+                    price: 380,
+                    cast: [
+                        { name: 'Timothée Chalamet', role: 'Actor', image: 'https://images6.fanpop.com/image/photos/45300000/Timoth-e-Chalamet-Portrait-2021-timothee-chalamet-45306518-1080-1350.jpg' },
+                        { name: 'Zendaya', role: 'Actor', image: 'https://4kwallpapers.com/images/wallpapers/zendaya-portrait-beautiful-actress-girly-backgrounds-1242x2208-7746.jpg' },
+                        { name: 'Rebecca Ferguson', role: 'Actor', image: 'https://celebmafia.com/wp-content/uploads/2023/05/rebecca-ferguson-2023-bafta-television-awards-portraits-1.jpg' },
+                        { name: 'Denis Villeneuve', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/denis-villeneuve/pictures/original/denis-villeneuve_133152.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 18,
+                    title: "Oppenheimer",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+                    genre: "Drama, History",
+                    duration: "3h 0m",
+                    rating: 8.1,
+                    description: "The story of American scientist J. Robert Oppenheimer and his role in the development of the atomic bomb.",
+                    showtimes: ["11:00 AM", "03:00 PM", "07:00 PM"],
+                    price: 400,
+                    cast: [
+                        { name: 'Cillian Murphy', role: 'Actor', image: 'https://i.pinimg.com/originals/55/43/86/5543867c05ba27fc4ec2d5bb4e441a38.jpg' },
+                        { name: 'Emily Blunt', role: 'Actor', image: 'https://celebmafia.com/wp-content/uploads/2018/03/emily-blunt-final-portrait-screening-in-nyc-8.jpg' },
+                        { name: 'Matt Damon', role: 'Actor', image: 'http://images5.fanpop.com/image/photos/25300000/Matt-Photoshoot-matt-damon-25315905-1333-2000.jpg' },
+                        { name: 'Christopher Nolan', role: 'Director', image: 'https://image.tmdb.org/t/p/original/xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 19,
+                    title: "Godzilla x Kong: The New Empire",
+                    poster: "https://juksun.com/wp-content/uploads/2023/05/Godzilla-x-Kong-The-New-Empire-Poster.jpg",
+                    genre: "Action, Sci-Fi",
+                    duration: "1h 55m",
+                    rating: 6.5,
+                    description: "Two ancient titans, Godzilla and Kong, clash in an epic battle as humans unravel their intertwined origins and connection to Skull Island's mysteries.",
+                    showtimes: ["10:30 AM", "01:00 PM", "04:30 PM", "08:00 PM"],
+                    price: 330,
+                    cast: [
+                        { name: 'Rebecca Hall', role: 'Actor', image: 'https://images.wallpapersden.com/image/download/rebecca-hall-portrait_a2dqaWmUmZqaraWkpJRmZ21lrWdmZ2U.jpg' },
+                        { name: 'Brian Tyree Henry', role: 'Actor', image: 'https://m.media-amazon.com/images/M/MV5BNDcyNzM3ODcwNF5BMl5BanBnXkFtZTgwOTMzNzM4MDI@._V1_.jpg' },
+                        { name: 'Dan Stevens', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/dan-stevens/pictures/original/dan-stevens_46274.jpg' },
+                        { name: 'Adam Wingard', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/adam-wingard/pictures/original/adam-wingard_487046.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 20,
+                    title: "Kung Fu Panda 4",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/kDp1vUBnMpe8ak4rjgl3cLELqjU.jpg",
+                    genre: "Animation, Action, Comedy",
+                    duration: "1h 34m",
+                    rating: 7.1,
+                    description: "Po is gearing up to become the spiritual leader of his Valley of Peace, but also needs someone to take his place as Dragon Warrior. As such, he will train a new kung fu practitioner for the spot and will encounter a villain called the Chameleon who conjures villains from the past.",
+                    showtimes: ["10:00 AM", "12:00 PM", "02:00 PM", "04:00 PM"],
+                    price: 250,
+                    cast: [
+                        { name: 'Jack Black', role: 'Voice', image: 'https://m.media-amazon.com/images/M/MV5BYTFiMWNlNmItMDRiYy00NzA4LWE5YjItZmViNWQ2NzhhOWZlXkEyXkFqcGdeQXVyMTA2Mjc5ODMy._V1_FMjpg_UX1000_.jpg' },
+                        { name: 'Awkwafina', role: 'Voice', image: 'https://wallpapers.com/images/file/awkwafina-close-up-portrait-photograph-shvnionmyp1r71be.jpg' },
+                        { name: 'Viola Davis', role: 'Voice', image: 'https://wallpaperaccess.com/full/8362381.jpg' },
+                        { name: 'Mike Mitchell', role: 'Director', image: 'https://m.media-amazon.com/images/M/MV5BMjMwNDkwNTcyN15BMl5BanBnXkFtZTgwODA1NjU4MDI@._V1_FMjpg_UX1000_.jpg' }
+                    ],
+                    comments: []
+                },
+                 {
+                    id: 21,
+                    title: "Crew",
+                    poster: "https://image.tmdb.org/t/p/original/sYYwJcwohCotBsbL3Q1TmyTGfcj.jpg",
+                    genre: "Comedy",
+                    duration: "2h 3m",
+                    rating: 7.2,
+                    description: "Three hard-working women have their lives thrown into chaos when they're caught in a web of lies and deceit.",
+                    showtimes: ["10:45 AM", "01:30 PM", "04:15 PM", "07:00 PM"],
+                    price: 280,
+                    cast: [
+                        { name: 'Tabu', role: 'Actor', image: 'https://i.pinimg.com/originals/46/56/fb/4656fbb23b025ec3097bf91c99419b07.jpg' },
+                        { name: 'Kareena Kapoor Khan', role: 'Actor', image: 'https://i.pinimg.com/originals/24/1c/06/241c069db17f516ac9ec987daa289a72.jpg' },
+                        { name: 'Kriti Sanon', role: 'Actor', image: 'https://image.tmdb.org/t/p/original/nejzAKxbUYZc8qAc6vQ7CEMfMk2.jpg' },
+                        { name: 'Rajesh Krishnan', role: 'Director', image: 'https://img.theweek.in/content/dam/week/news/entertainment/images/2020/8/1/rajesh-krishnan.jpg' }
+                    ],
+                    comments: []
+                },
+                 {
+                    id: 22,
+                    title: "Maidaan",
+                    poster: "https://image.tmdb.org/t/p/original/wCf5VaXyRffm3bi7ejqYMrRoOo2.jpg",
+                    genre: "Drama, History, Sport",
+                    duration: "3h 1m",
+                    rating: 8.5,
+                    description: "The story of the golden era of Indian football, from 1952 to 1962.",
+                    showtimes: ["10:00 AM", "02:00 PM", "06:00 PM"],
+                    price: 300,
+                    cast: [
+                        { name: 'Ajay Devgn', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/ajay-devgn/pictures/original/ajay-devgn_504678.jpg' },
+                        { name: 'Priyamani', role: 'Actor', image: 'https://cdn.gulte.com/wp-content/uploads/2020/09/Priyamani-Latest-Photoshoot_5.jpg' },
+                        { name: 'Gajraj Rao', role: 'Actor', image: 'https://starsunfolded.com/wp-content/uploads/2018/09/Gajraj-Rao.jpg' },
+                        { name: 'Amit Sharma', role: 'Director', image: 'https://wikibio.in/wp-content/uploads/2020/02/Amit-Sharma-1.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 23,
+                    title: "Article 370",
+                    poster: "https://image.tmdb.org/t/p/original/gX9iPxEvXj06zFYCHEEUZyiyTmk.jpg",
+                    genre: "Action, Drama, Thriller",
+                    duration: "2h 40m",
+                    rating: 8.2,
+                    description: "A young intelligence officer, is recruited for a top-secret mission to crack down on terrorism and the conflict economy by abrogating Article 370 of the Indian Constitution.",
+                    showtimes: ["11:00 AM", "02:30 PM", "06:00 PM"],
+                    price: 260,
+                    cast: [
+                        { name: 'Yami Gautam', role: 'Actor', image: 'https://rare-gallery.com/uploads/posts/322774-Yami-Gautam-Indian-4K-iphone-wallpaper.jpg' },
+                        { name: 'Priyamani', role: 'Actor', image: 'https://cdn.gulte.com/wp-content/uploads/2020/09/Priyamani-Latest-Photoshoot_5.jpg' },
+                        { name: 'Arun Govil', role: 'Actor', image: 'https://wallpaperaccess.com/full/7855984.jpg' },
+                        { name: 'Aditya Suhas Jambhale', role: 'Director', image: 'https://media.assettype.com/outlookindia/2024-02/5b9d5ac9-1015-4a30-8284-4a3f034ace46/aditya.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 24,
+                    title: "Bade Miyan Chote Miyan",
+                    poster: "https://image.tmdb.org/t/p/original/kGdjvYvE8FHtwpNDJTeB3IUw1G2.jpg",
+                    genre: "Action, Comedy, Thriller",
+                    duration: "2h 44m",
+                    rating: 6.8,
+                    description: "When a masked enemy rises within the nation, two elite soldiers on a mission to recover a stolen weapon, are tasked with the impossible to save the day.",
+                    showtimes: ["10:15 AM", "01:45 PM", "05:15 PM", "09:00 PM"],
+                    price: 310,
+                    cast: [
+                        { name: 'Akshay Kumar', role: 'Actor', image: 'https://wallpapers.com/images/hd/akshay-kumar-background-efi5wvctapoa47ma.jpg' },
+                        { name: 'Tiger Shroff', role: 'Actor', image: 'https://m.media-amazon.com/images/M/MV5BNjUyMTQyNDA2M15BMl5BanBnXkFtZTgwNDI4ODEzOTE@._V1_.jpg' },
+                        { name: 'Prithviraj Sukumaran', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/prithviraj-sukumaran/pictures/original/prithviraj-sukumaran_1911286.jpg' },
+                        { name: 'Ali Abbas Zafar', role: 'Director', image: 'https://m.media-amazon.com/images/M/MV5BMjA1MDg5Nzg5MV5BMl5BanBnXkFtZTgwODE0NTE0NDM@._V1_FMjpg_UX1000_.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 25,
+                    title: "Singham Again",
+                    poster: "https://image.tmdb.org/t/p/original/2JbNkHg8m7LaBy61LyrnnlenaxY.jpg",
+                    genre: "Action, Drama",
+                    duration: "2h 35m",
+                    rating: 7.5,
+                    description: "The third installment in the 'Singham' franchise, where the fearless cop faces a new and formidable enemy threatening the nation.",
+                    showtimes: ["10:00 AM", "01:30 PM", "05:00 PM", "08:30 PM"],
+                    price: 340,
+                    cast: [
+                        { name: 'Ajay Devgn', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/ajay-devgn/pictures/original/ajay-devgn_504678.jpg' },
+                        { name: 'Akshay Kumar', role: 'Actor', image: 'https://wallpapers.com/images/hd/akshay-kumar-background-efi5wvctapoa47ma.jpg' },
+                        { name: 'Ranveer Singh', role: 'Actor', image: 'https://image.tmdb.org/t/p/original/sRiwLmhduFghJo8U2coUafnDD4C.jpg' },
+                        { name: 'Rohit Shetty', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/rohit-shetty/pictures/original/rohit-shetty_1844208.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 26,
+                    title: "Stree 2",
+                    poster: "https://image.tmdb.org/t/p/original/zgxpT5Q5pe3FtL99F0UOIglPGrQ.jpg",
+                    genre: "Horror, Comedy",
+                    duration: "2h 18m",
+                    rating: 7.9,
+                    description: "The sequel to the blockbuster horror-comedy, where the spirit of 'Stree' returns to haunt the town of Chanderi with a new mystery.",
+                    showtimes: ["11:00 AM", "02:00 PM", "05:00 PM", "08:00 PM"],
+                    price: 290,
+                    cast: [
+                        { name: 'Rajkummar Rao', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/rajkummar-rao/pictures/original/rajkummar-rao_1765006.jpg' },
+                        { name: 'Shraddha Kapoor', role: 'Actor', image: 'https://i.pinimg.com/originals/cb/2a/cd/cb2acd88b2b8ea7d7162b1691c32ee3f.jpg' },
+                        { name: 'Pankaj Tripathi', role: 'Actor', image: 'https://wallpapercave.com/wp/wp5739576.jpg' },
+                        { name: 'Amar Kaushik', role: 'Director', image: 'https://www.filmfare.com/awards/filmfare-awards-2019/images/nominations/amar-kaushik.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 27,
+                    title: "Bhool Bhulaiyaa 3",
+                    poster: "https://juksun.com/wp-content/uploads/2023/10/Bhool-Bhulaiyaa-3-Movie-Poster-1.jpg",
+                    genre: "Horror, Comedy",
+                    duration: "2h 25m",
+                    rating: 7.6,
+                    description: "The third installment of the successful franchise, bringing more chills and laughter with a new story set in a haunted mansion.",
+                    showtimes: ["10:30 AM", "01:45 PM", "05:15 PM", "08:45 PM"],
+                    price: 300,
+                    cast: [
+                        { name: 'Kartik Aaryan', role: 'Actor', image: 'https://e0.pxfuel.com/wallpapers/80/782/desktop-wallpaper-kartik-aaryan-attitude-hoot.jpg' },
+                        { name: 'Vidya Balan', role: 'Actor', image: 'https://i.pinimg.com/originals/c1/c5/6f/c1c56f82159a3e1e92235a8e1ae12397.jpg' },
+                        { name: 'Triptii Dimri', role: 'Actor', image: 'https://cdn.gulte.com/wp-content/uploads/2024/10/tripti_dimri_1728535344_3475528834488257039_1946223386.jpg' },
+                        { name: 'Anees Bazmee', role: 'Director', image: 'https://stat5.bollywoodhungama.in/wp-content/uploads/2016/03/Anees-Bazmee-1.jpg' }
+                    ],
+                    comments: []
+                },
+                // Added more real movies to replace placeholders
+                {
+                    id: 28,
+                    title: "Baahubali: The Beginning",
+                    poster: "https://m.media-amazon.com/images/M/MV5BMzA4MjE3NTIzN15BMl5BanBnXkFtZTgwMzkxODIzNTE@._V1_FMjpg_UY2881_.jpg",
+                    genre: "Action, Adventure, Fantasy",
+                    duration: "2h 39m",
+                    rating: 7.6,
+                    description: "A young man is unknowingly the heir to a throne and is trained to become a great warrior. He is forced to defend his kingdom from a ruthless tyrant.",
+                    showtimes: ["10:00 AM", "02:00 PM", "06:00 PM"],
+                    price: 280,
+                    cast: [
+                        { name: 'Prabhas', role: 'Actor', image: 'https://wallpapers.com/images/hd/darling-prabhas-movie-actor-portrait-3i04snsll4uvqx8c.jpg' },
+                        { name: 'Rana Daggubati', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/rana-daggubati/pictures/original/rana-daggubati_1867606.jpg' },
+                        { name: 'Anushka Shetty', role: 'Actor', image: 'https://tollywood4u.blob.core.windows.net/media/anushka-shetty-captivating-portrait-1736210659.webp' },
+                        { name: 'S. S. Rajamouli', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/s-s-rajamouli/pictures/original/s-s-rajamouli_1758956.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 29,
+                    title: "Baahubali 2: The Conclusion",
+                    poster: "https://juksun.com/wp-content/uploads/2022/01/Baahubali-2-The-Conclusion-Movie-Poster.jpg",
+                    genre: "Action, Adventure, Fantasy",
+                    duration: "2h 51m",
+                    rating: 7.6,
+                    description: "When Shiva, the son of Baahubali, learns about his heritage, he begins to look for answers. His story is juxtaposed with past events that unfolded in the Mahishmati Kingdom.",
+                    showtimes: ["11:00 AM", "03:00 PM", "07:00 PM"],
+                    price: 300,
+                    cast: [
+                        { name: 'Prabhas', role: 'Actor', image: 'https://wallpapers.com/images/hd/darling-prabhas-movie-actor-portrait-3i04snsll4uvqx8c.jpg' },
+                        { name: 'Rana Daggubati', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/rana-daggubati/pictures/original/rana-daggubati_1867606.jpg' },
+                        { name: 'Anushka Shetty', role: 'Actor', image: 'https://tollywood4u.blob.core.windows.net/media/anushka-shetty-captivating-portrait-1736210659.webp' },
+                        { name: 'S. S. Rajamouli', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/s-s-rajamouli/pictures/original/s-s-rajamouli_1758956.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 30,
+                    title: "Bajrangi Bhaijaan",
+                    poster: "https://www.themoviedb.org/t/p/original/bG9IzxMi8IFsfRd40ReiEAL3Zxo.jpg",
+                    genre: "Drama, Comedy",
+                    duration: "2h 43m",
+                    rating: 8.1,
+                    description: "An Indian man with a magnanimous heart takes a young mute Pakistani girl back to her homeland to reunite her with her family.",
+                    showtimes: ["10:30 AM", "02:15 PM", "06:30 PM"],
+                    price: 220,
+                    cast: [
+                        { name: 'Salman Khan', role: 'Actor', image: 'https://wallpaperaccess.com/full/2595649.jpg' },
+                        { name: 'Harshaali Malhotra', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/harshaali-malhotra/pictures/original/harshaali-malhotra_2026691.jpg' },
+                        { name: 'Nawazuddin Siddiqui', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/nawazuddin-siddiqui/pictures/original/nawazuddin-siddiqui_770072.jpg' },
+                        { name: 'Kabir Khan', role: 'Director', image: 'https://upload.wikimedia.org/wikipedia/commons/5/51/Kabir_Khan_at_IFFI_2022.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 31,
+                    title: "Avengers: Endgame",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/or06FN3Dka5tukK1e9sl16pB3iy.jpg",
+                    genre: "Adventure, Science Fiction, Action",
+                    duration: "3h 1m",
+                    rating: 8.3,
+                    description: "Adrift in space with no food or water, Tony Stark sends a message to Pepper Potts as his oxygen supply starts to dwindle. Meanwhile, the remaining Avengers -- Thor, Black Widow, Captain America and Bruce Banner -- must figure out a way to bring back their vanquished allies for an epic showdown with Thanos.",
+                    showtimes: ["10:00 AM", "02:30 PM", "07:00 PM"],
+                    price: 450,
+                    cast: [
+                        { name: 'Robert Downey Jr.', role: 'Actor', image: 'https://static1.srcdn.com/wordpress/wp-content/uploads/2024/07/instar53643496.jpg' },
+                        { name: 'Chris Evans', role: 'Actor', image: 'https://www.themoviedb.org/t/p/w220_and_h330_face/3bOGNsHlrswhyW79uvIHH1V43JI.jpg' },
+                        { name: 'Mark Ruffalo', role: 'Actor', image: 'https://static0.thethingsimages.com/wordpress/wp-content/uploads/2023/04/instar51891695.jpg' },
+                        { name: 'Anthony Russo', role: 'Director', image: 'https://m.media-amazon.com/images/M/MV5BMTc2NjM5MTM0Ml5BMl5BanBnXkFtZTgwMTY3ODczNjM@._V1_.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 32,
+                    title: "Spider-Man: No Way Home",
+                    poster: "https://www.themoviedb.org/t/p/original/tomAFJjfSCpsufKh1oYcoLmNjT9.jpg",
+                    genre: "Action, Adventure, Science Fiction",
+                    duration: "2h 28m",
+                    rating: 8.0,
+                    description: "Peter Parker is unmasked and no longer able to separate his normal life from the high-stakes of being a super-hero. When he asks for help from Doctor Strange the stakes become even more dangerous, forcing him to discover what it truly means to be Spider-Man.",
+                    showtimes: ["11:00 AM", "03:15 PM", "08:00 PM"],
+                    price: 420,
+                    cast: [
+                        { name: 'Tom Holland', role: 'Actor', image: 'https://www.themoviedb.org/t/p/original/ip7aXVH8s6wXv8cY6KI14OZgCI8.jpg' },
+                        { name: 'Zendaya', role: 'Actor', image: 'https://4kwallpapers.com/images/wallpapers/zendaya-portrait-beautiful-actress-girly-backgrounds-1242x2208-7746.jpg' },
+                        { name: 'Benedict Cumberbatch', role: 'Actor', image: 'https://cdnb.artstation.com/p/assets/images/images/050/724/507/large/tu-tr-nh-keyshot.jpg' },
+                        { name: 'Jon Watts', role: 'Director', image: 'https://m.media-amazon.com/images/M/MV5BNzg2NjA5ODAyMV5BMl5BanBnXkFtZTgwODAzMjkxNDE@._V1_FMjpg_UX1000_.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 33,
+                    title: "Joker",
+                    poster: "https://image.tmdb.org/t/p/original/4TgXVa5gmOzMgpmYfBkpPjhMF7i.jpg",
+                    genre: "Crime, Thriller, Drama",
+                    duration: "2h 2m",
+                    rating: 8.2,
+                    description: "During the 1980s, a failed stand-up comedian is driven insane and turns to a life of crime and chaos in Gotham City while becoming an infamous psychopathic crime figure.",
+                    showtimes: ["01:00 PM", "04:00 PM", "07:30 PM", "10:00 PM"],
+                    price: 390,
+                    cast: [
+                        { name: 'Joaquin Phoenix', role: 'Actor', image: 'https://i.pinimg.com/originals/53/fc/7c/53fc7c1f5858c604faddafce02920117.jpg' },
+                        { name: 'Robert De Niro', role: 'Actor', image: 'https://image.tmdb.org/t/p/original/aPoxS21N6tuFkHwEI9dlnVe8tyc.jpg' },
+                        { name: 'Zazie Beetz', role: 'Actor', image: 'https://image.tmdb.org/t/p/original/sgxzT54GnvgeMnOZgpQQx9csAdd.jpg' },
+                        { name: 'Todd Phillips', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/todd-phillips/pictures/original/todd-phillips_373763.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 34,
+                    title: "Avatar: The Way of Water",
+                    poster: "https://media-cache.cinematerial.com/p/500x/gtzqajym/avatar-the-way-of-water-movie-poster.jpg",
+                    genre: "Science Fiction, Adventure, Action",
+                    duration: "3h 12m",
+                    rating: 7.7,
+                    description: "Set more than a decade after the events of the first film, this movie begins to tell the story of the Sully family (Jake, Neytiri, and their kids), the trouble that follows them, the lengths they go to keep each other safe, the battles they fight to stay alive, and the tragedies they endure.",
+                    showtimes: ["10:00 AM", "02:15 PM", "06:30 PM"],
+                    price: 480,
+                    cast: [
+                        { name: 'Sam Worthington', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/sam-worthington/pictures/original/sam-worthington_63098.jpg' },
+                        { name: 'Zoe Saldaña', role: 'Actor', image: 'https://images2.fanpop.com/image/photos/9200000/Zoe-Saldana-Unknown-Photoshoot-HQ-zoe-saldana-9261060-1912-2400.jpg' },
+                        { name: 'Sigourney Weaver', role: 'Actor', image: 'http://images6.fanpop.com/image/photos/33500000/Jeff-Vespa-Portraits-2007-sigourney-weaver-33503992-2000-3000.jpg' },
+                        { name: 'James Cameron', role: 'Director', image: 'https://image.tmdb.org/t/p/original/5tXGxsQyp05biKpq99NKyGRuFHX.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 35,
+                    title: "Parasite",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+                    genre: "Comedy, Thriller, Drama",
+                    duration: "2h 12m",
+                    rating: 8.5,
+                    description: "All unemployed, Ki-taek's family takes peculiar interest in the wealthy and glamorous Parks for their livelihood until they get entangled in an unexpected incident.",
+                    showtimes: ["12:30 PM", "03:30 PM", "07:00 PM"],
+                    price: 350,
+                    cast: [
+                        { name: 'Song Kang-ho', role: 'Actor', image: 'https://cdnb.artstation.com/p/assets/images/images/004/752/223/large/yannick-sala-song-kang-ho-final.jpg' },
+                        { name: 'Lee Sun-kyun', role: 'Actor', image: 'https://www.gluwee.com/wp-content/uploads/2021/10/Lee-Sun-Kyun_2.jpg' },
+                        { name: 'Cho Yeo-jeong', role: 'Actor', image: 'https://m.media-amazon.com/images/M/MV5BYTc1OTQ5NmItNzUxMC00YmJmLThmZWYtMDlkNDVjZDZkMjZmXkEyXkFqcGc@._V1_.jpg' },
+                        { name: 'Bong Joon Ho', role: 'Director', image: 'https://cdna.artstation.com/p/assets/images/images/024/462/920/large/lukasz-jastrzebski-bong-joon-by-lukasz-jastrzebski.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 36,
+                    title: "The Dark Knight",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+                    genre: "Drama, Action, Crime, Thriller",
+                    duration: "2h 32m",
+                    rating: 8.5,
+                    description: "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice.",
+                    showtimes: ["10:00 AM", "01:30 PM", "05:00 PM", "09:00 PM"],
+                    price: 400,
+                    cast: [
+                        { name: 'Christian Bale', role: 'Actor', image: 'http://images6.fanpop.com/image/photos/39800000/Christian-Bale-2007-christian-bale-39898982-2000-3008.jpg' },
+                        { name: 'Heath Ledger', role: 'Actor', image: 'https://i.pinimg.com/originals/41/d8/7f/41d87ff6cd81aa599ca823b2b078b2d4.jpg' },
+                        { name: 'Aaron Eckhart', role: 'Actor', image: 'https://image.tmdb.org/t/p/original/u5JjnRMr9zKEVvOP7k3F6gdcwT6.jpg' },
+                        { name: 'Christopher Nolan', role: 'Director', image: 'https://image.tmdb.org/t/p/original/xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 37,
+                    title: "Vikram",
+                    poster: "https://image.tmdb.org/t/p/original/2LOXBe2iqjV1pSuWvIhJQFr4VYK.jpg",
+                    genre: "Action, Thriller, Crime",
+                    duration: "2h 55m",
+                    rating: 8.0,
+                    description: "A special investigator discovers a case of serial killings is not what it seems to be, and leading down this path is only going to end in a war between everyone involved.",
+                    showtimes: ["10:15 AM", "02:00 PM", "06:15 PM"],
+                    price: 330,
+                    cast: [
+                        { name: 'Kamal Haasan', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/kamal-haasan/pictures/original/kamal-haasan_1085805.jpg' },
+                        { name: 'Vijay Sethupathi', role: 'Actor', image: 'https://wallpapercave.com/wp/wp4250343.jpg' },
+                        { name: 'Fahadh Faasil', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/fahadh-faasil/pictures/original/fahadh-faasil_3215571.jpg' },
+                        { name: 'Lokesh Kanagaraj', role: 'Director', image: 'https://m.media-amazon.com/images/M/MV5BZjFjY2JhYzEtYjcxOS00ZjVkLWE0MzYtYTI5MTNiNDliMTZiXkEyXkFqcGc@._V1_.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 38,
+                    title: "Kantara",
+                    poster: "https://stat4.bollywoodhungama.in/wp-content/uploads/2022/10/Kantara.jpeg",
+                    genre: "Drama, Action, Thriller",
+                    duration: "2h 28m",
+                    rating: 8.3,
+                    description: "A fiery young man clashes with an unflinching forest officer in a south Indian village where spirituality, fate and folklore rule the lands.",
+                    showtimes: ["10:00 AM", "01:30 PM", "05:00 PM"],
+                    price: 200,
+                    cast: [
+                        { name: 'Rishab Shetty', role: 'Actor & Director', image: 'https://magzentine.com/wp-content/uploads/2023/11/MV5BZWU3ZTZlZWMtNGNiZS00ZDA1LTg0NzEtMzg1MGIzMmUxOTNiXkEyXkFqcGdeQXVyODA4MDA0Mjg@._V1_FMjpg_UX1000_.webp' },
+                        { name: 'Sapthami Gowda', role: 'Actor', image: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg0Os1mQ3bEieUwaeQlxCE048tdTi5O0ZoXwUTrIUMUyF7Hbodl6LTHhho9ks61V7C3BuCzjpyKbmQf7FRr9MKhsrcVjR7rz7sO_QR9KpGn0LC14kEpNVddMBDAaDzvnnegmrK8I4tru-jgr3dKYtmKlxXDSWPuXVkbuvoXXB01n3WmG8cbizowfFf72SFe/s2048/Sapthami%20Gowda%20(6).jpg' },
+                        { name: 'Kishore Kumar G.', role: 'Actor', image: 'https://wikibio.in/wp-content/uploads/2022/10/Kishore-Kumar-G-in-a-still-from-the-Kannada-film-Kantara.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 39,
+                    title: "Drishyam 2",
+                    poster: "https://i.pinimg.com/originals/e1/8a/6e/e18a6e24f6b4578cd7f6453a65c746a7.jpg",
+                    genre: "Thriller, Crime, Drama",
+                    duration: "2h 33m",
+                    rating: 8.0,
+                    description: "7 years after the case related to Vijay Salgaonkar and his family was closed, a series of unexpected events bring a truth to light that threatens to change everything for the Salgaonkars.",
+                    showtimes: ["11:00 AM", "02:45 PM", "06:30 PM"],
+                    price: 280,
+                    cast: [
+                        { name: 'Ajay Devgn', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/ajay-devgn/pictures/original/ajay-devgn_504678.jpg' },
+                        { name: 'Tabu', role: 'Actor', image: 'https://i.pinimg.com/originals/46/56/fb/4656fbb23b025ec3097bf91c99419b07.jpg' },
+                        { name: 'Akshaye Khanna', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/akshaye-khanna/pictures/xxlarge/akshaye-khanna_1571794.jpg' },
+                        { name: 'Abhishek Pathak', role: 'Director', image: 'https://wikibio.in/wp-content/uploads/2022/11/Abhishek-Pathak.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 40,
+                    title: "Vikram Vedha",
+                    poster: "https://image.tmdb.org/t/p/original/fkTxPGsWI9QC8ahnShQmMOIXbIg.jpg",
+                    genre: "Action, Thriller, Crime",
+                    duration: "2h 39m",
+                    rating: 7.0,
+                    description: "A tough police officer sets out to track down and kill an equally tough gangster.",
+                    showtimes: ["10:30 AM", "02:00 PM", "05:30 PM"],
+                    price: 260,
+                    cast: [
+                        { name: 'Hrithik Roshan', role: 'Actor', image: 'https://wallpapers.com/images/hd/hrithik-roshan-body-in-jacket-qpt9j933gdzynuj5.jpg' },
+                        { name: 'Saif Ali Khan', role: 'Actor', image: 'https://m.media-amazon.com/images/M/MV5BMTUyNjI2NTg3M15BMl5BanBnXkFtZTcwNDEzNDg3OA@@._V1_.jpg' },
+                        { name: 'Radhika Apte', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/radhika-apte/pictures/original/radhika-apte_646282.jpg' },
+                        { name: 'Pushkar–Gayathri', role: 'Director', image: 'https://live.staticflickr.com/4083/4997394521_9eff986512_b.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 41,
+                    title: "Gangubai Kathiawadi",
+                    poster: "https://image.tmdb.org/t/p/original/73ZDJyb2vny3SXAEGdcA1vtbsbt.jpg",
+                    genre: "Drama, Crime",
+                    duration: "2h 37m",
+                    rating: 7.8,
+                    description: "A woman becomes a powerful figure in the underworld of Mumbai, using her connections to advocate for the rights of sex workers.",
+                    showtimes: ["11:15 AM", "03:15 PM", "07:00 PM"],
+                    price: 240,
+                    cast: [
+                        { name: 'Alia Bhatt', role: 'Actor', image: 'https://4kwallpapers.com/images/wallpapers/alia-bhatt-bollywood-actress-portrait-black-background-1440x2560-930.jpg' },
+                        { name: 'Ajay Devgn', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/ajay-devgn/pictures/original/ajay-devgn_504678.jpg' },
+                        { name: 'Shantanu Maheshwari', role: 'Actor', image: 'https://img.indiaforums.com/media/720x0/35/0730-shantanu-maheshwari.jpg' },
+                        { name: 'Sanjay Leela Bhansali', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/sanjay-leela-bhansali/pictures/original/sanjay-leela-bhansali_1377512.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 42,
+                    title: "Ponniyin Selvan: I",
+                    poster: "https://i.pinimg.com/originals/07/e4/3b/07e43b32d5aeb613a5f635de1ae5f8d4.jpg",
+                    genre: "Action, Drama, Adventure",
+                    duration: "2h 47m",
+                    rating: 7.7,
+                    description: "Vandiyathevan, a brave and adventurous warrior, sets out to cross the Chola land to deliver a message from the Crown Prince Aditha Karikalan.",
+                    showtimes: ["10:00 AM", "02:00 PM", "06:00 PM"],
+                    price: 310,
+                    cast: [
+                        { name: 'Vikram', role: 'Actor', image: 'https://m.media-amazon.com/images/M/MV5BNjUyNzc2NDczNF5BMl5BanBnXkFtZTgwMjAyMDU0OTE@._V1_.jpg' },
+                        { name: 'Aishwarya Rai Bachchan', role: 'Actor', image: 'https://wallpapers.com/images/hd/aishwarya-rai-background-483ptkzk69juxgsh.jpg' },
+                        { name: 'Jayam Ravi', role: 'Actor', image: 'https://wallpapercave.com/wp/wp6574820.jpg' },
+                        { name: 'Mani Ratnam', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/mani-ratnam/pictures/original/mani-ratnam_1622119.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 43,
+                    title: "Salaar: Part 1 – Ceasefire",
+                    poster: "https://wallpapers.com/images/hd/salaar-movie-poster-prabhas-mj3j7sa8kxeq96qr.jpg",
+                    genre: "Action, Thriller",
+                    duration: "2h 55m",
+                    rating: 7.1,
+                    description: "The fate of a violently contested kingdom hangs on the fraught bond between two friends-turned-foes in this saga of power, bloodshed and betrayal.",
+                    showtimes: ["10:45 AM", "02:30 PM", "07:15 PM"],
+                    price: 360,
+                    cast: [
+                        { name: 'Prabhas', role: 'Actor', image: 'https://wallpapers.com/images/hd/darling-prabhas-movie-actor-portrait-3i04snsll4uvqx8c.jpg' },
+                        { name: 'Prithviraj Sukumaran', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/prithviraj-sukumaran/pictures/original/prithviraj-sukumaran_1911286.jpg' },
+                        { name: 'Shruti Haasan', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/shruti-haasan/pictures/original/shruti-haasan_621619.jpg' },
+                        { name: 'Prashanth Neel', role: 'Director', image: 'https://www.cinejosh.com/newsimg/newsmainimg/happy-birthday-to-pathbreaking-director-prashanth-neel_b_0406240923.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 44,
+                    title: "Top Gun: Maverick",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/62HCnUTziyWcpDaBO2i1DX17ljH.jpg",
+                    genre: "Action, Drama",
+                    duration: "2h 11m",
+                    rating: 8.3,
+                    description: "After more than thirty years of service as one of the Navy’s top aviators, Pete 'Maverick' Mitchell is where he belongs, pushing the envelope as a courageous test pilot and dodging the advancement in rank that would ground him.",
+                    showtimes: ["11:00 AM", "03:00 PM", "07:30 PM"],
+                    price: 430,
+                    cast: [
+                        { name: 'Tom Cruise', role: 'Actor', image: 'https://www.themoviedb.org/t/p/original/8qBylBsQf4llkGrWR3qAsOtOU8O.jpg' },
+                        { name: 'Miles Teller', role: 'Actor', image: 'https://m.media-amazon.com/images/M/MV5BMjY3MDczNzA5MF5BMl5BanBnXkFtZTgwNjMzMjA0NDE@._V1_.jpg' },
+                        { name: 'Jennifer Connelly', role: 'Actor', image: 'https://www.themoviedb.org/t/p/original/p17ymzw1sb9eo2SOp88jnwyryan.jpg' },
+                        { name: 'Joseph Kosinski', role: 'Director', image: 'https://m.media-amazon.com/images/M/MV5BMjM1MzczMDQyMl5BMl5BanBnXkFtZTcwMjYyNDczOQ@@._V1_FMjpg_UY2048_.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 45,
+                    title: "The Batman",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/74xTEgt7R36Fpooo50r9T25onhq.jpg",
+                    genre: "Crime, Mystery, Thriller",
+                    duration: "2h 56m",
+                    rating: 7.7,
+                    description: "In his second year of fighting crime, Batman uncovers corruption in Gotham City that connects to his own family while facing a serial killer known as the Riddler.",
+                    showtimes: ["10:00 AM", "02:15 PM", "06:45 PM"],
+                    price: 410,
+                    cast: [
+                        { name: 'Robert Pattinson', role: 'Actor', image: 'https://images2.imgbox.com/ec/d8/PmUxzzTv_o.jpg' },
+                        { name: 'Zoë Kravitz', role: 'Actor', image: 'https://images6.alphacoders.com/128/1280425.jpg' },
+                        { name: 'Paul Dano', role: 'Actor', image: 'https://m.media-amazon.com/images/M/MV5BMjMwMzE1OTc0OF5BMl5BanBnXkFtZTcwMDU2NTg0Nw@@._V1_.jpg' },
+                        { name: 'Matt Reeves', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/matt-reeves/pictures/original/matt-reeves_410229.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 46,
+                    title: "Thor: Love and Thunder",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/pIkRyD18kl4FhoCNQuWxWu5cBLM.jpg",
+                    genre: "Fantasy, Action, Comedy",
+                    duration: "1h 59m",
+                    rating: 6.6,
+                    description: "After his retirement is interrupted by Gorr the God Butcher, a galactic killer who seeks the extinction of the gods, Thor enlists the help of King Valkyrie, Korg, and ex-girlfriend Jane Foster, who now wields Mjolnir as the Mighty Thor.",
+                    showtimes: ["12:00 PM", "03:30 PM", "07:00 PM"],
+                    price: 370,
+                    cast: [
+                        { name: 'Chris Hemsworth', role: 'Actor', image: 'https://i.pinimg.com/originals/af/e4/75/afe475c9f9ba28d31a40c96429509090.jpg' },
+                        { name: 'Natalie Portman', role: 'Actor', image: 'https://wallpapercave.com/wp/wp8457810.jpg' },
+                        { name: 'Christian Bale', role: 'Actor', image: 'http://images6.fanpop.com/image/photos/39800000/Christian-Bale-2007-christian-bale-39898982-2000-3008.jpg' },
+                        { name: 'Taika Waititi', role: 'Director', image: 'https://i.pinimg.com/736x/db/df/34/dbdf34a1730044399d88bf57986d305d.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 47,
+                    title: "Doctor Strange in the Multiverse of Madness",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/9Gtg2DzBhmYamXBS1hKAhiwbBKS.jpg",
+                    genre: "Fantasy, Action, Adventure",
+                    duration: "2h 6m",
+                    rating: 7.4,
+                    description: "Doctor Strange, with the help of mystical allies both old and new, traverses the mind-bending and dangerous alternate realities of the Multiverse to confront a mysterious new adversary.",
+                    showtimes: ["10:30 AM", "01:30 PM", "05:00 PM"],
+                    price: 390,
+                    cast: [
+                        { name: 'Benedict Cumberbatch', role: 'Actor', image: 'https://cdnb.artstation.com/p/assets/images/images/050/724/507/large/tu-tr-nh-keyshot.jpg' },
+                        { name: 'Elizabeth Olsen', role: 'Actor', image: 'https://4kwallpapers.com/images/wallpapers/elizabeth-olsen-portrait-american-actress-1080x1920-4794.jpg' },
+                        { name: 'Chiwetel Ejiofor', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/chiwetel-ejiofor/pictures/original/chiwetel-ejiofor_67290.jpg' },
+                        { name: 'Sam Raimi', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/sam-raimi/pictures/original/sam-raimi_145512.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 48,
+                    title: "Jurassic World Dominion",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/kAVRgw7GgK1CfYEJq8ME6EvRIgU.jpg",
+                    genre: "Adventure, Action, Science Fiction",
+                    duration: "2h 27m",
+                    rating: 6.7,
+                    description: "Four years after Isla Nublar was destroyed, dinosaurs now live—and hunt—alongside humans all over the world. This fragile balance will reshape the future and determine, once and for all, whether human beings are to remain the apex predators on a planet they now share with history’s most fearsome creatures.",
+                    showtimes: ["10:00 AM", "02:00 PM", "06:00 PM"],
+                    price: 360,
+                    cast: [
+                        { name: 'Chris Pratt', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/chris-pratt/pictures/original/chris-pratt_3481.jpg' },
+                        { name: 'Bryce Dallas Howard', role: 'Actor', image: 'https://m.media-amazon.com/images/M/MV5BOTA3MzQwNjkxNl5BMl5BanBnXkFtZTgwNzYxMDI4NzE@._V1_FMjpg_UX1000_.jpg' },
+                        { name: 'Laura Dern', role: 'Actor', image: 'https://image.tmdb.org/t/p/original/gB9PnGEvxKg33OSlcqptQwTBwPE.jpg' },
+                        { name: 'Colin Trevorrow', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/colin-trevorrow/pictures/original/colin-trevorrow_470261.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 49,
+                    title: "Black Panther: Wakanda Forever",
+                    poster: "https://static1.colliderimages.com/wordpress/wp-content/uploads/2022/10/BlackPanther-WakandaForever_Payoff_1-Sht_v10_lg.jpg",
+                    genre: "Action, Adventure, Science Fiction",
+                    duration: "2h 42m",
+                    rating: 7.2,
+                    description: "Queen Ramonda, Shuri, M’Baku, Okoye and the Dora Milaje fight to protect their nation from intervening world powers in the wake of King T’Challa’s death. As the Wakandans strive to embrace their next chapter, the heroes must band together with the help of War Dog Nakia and Everett Ross and forge a new path for the kingdom of Wakanda.",
+                    showtimes: ["11:30 AM", "03:30 PM", "07:30 PM"],
+                    price: 400,
+                    cast: [
+                        { name: 'Letitia Wright', role: 'Actor', image: 'https://image.tmdb.org/t/p/original/f7PevpEeBqwzACPhoZ8K3ktrKvE.jpg' },
+                        { name: 'Lupita Nyong\'o', role: 'Actor', image: 'https://pixelz.cc/wp-content/uploads/2019/05/lupita-nyongo-portrait-uhd-4k-wallpaper.jpg' },
+                        { name: 'Danai Gurira', role: 'Actor', image: 'https://i.pinimg.com/originals/f9/05/b6/f905b6679b44c92a60f5ab6c984776e4.jpg' },
+                        { name: 'Ryan Coogler', role: 'Director', image: 'https://www.wallofcelebrities.com/celebrity/ryan-coogler/pictures/original/ryan-coogler_236781.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 50,
+                    title: "Everything Everywhere All at Once",
+                    poster: "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg",
+                    genre: "Action, Adventure, Science Fiction",
+                    duration: "2h 19m",
+                    rating: 7.8,
+                    description: "An aging Chinese immigrant is swept up in an insane adventure, where she alone can save what's important to her by connecting with the lives she could have led in other universes.",
+                    showtimes: ["01:00 PM", "04:30 PM", "08:00 PM"],
+                    price: 380,
+                    cast: [
+                        { name: 'Michelle Yeoh', role: 'Actor', image: 'https://cdn.wallpapersafari.com/9/82/VIJ3bj.jpg' },
+                        { name: 'Ke Huy Quan', role: 'Actor', image: 'https://wallpapers.com/images/hd/ke-huy-quan-2000-x-1372-wallpaper-wy9dz8iyowlx36dv.jpg' },
+                        { name: 'Stephanie Hsu', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/stephanie-hsu/pictures/original/stephanie-hsu_1197849.jpg' },
+                        { name: 'Daniel Kwan', role: 'Director', image: 'https://m.media-amazon.com/images/M/MV5BODgxYzU2ZGItOTBiMS00OWM5LWI2ZWMtYzdlMjNhNDRmMGQ0XkEyXkFqcGc@._V1_.jpg' }
+                    ],
+                    comments: []
+                },
+                {
+                    id: 51,
+                    title: "Pushpa: The Rise - Part 1",
+                    poster: "https://image.tmdb.org/t/p/original/r1yAzVQNbCbPTbB3GZFour9Qr0t.jpg",
+                    genre: "Action, Crime, Drama",
+                    duration: "2h 59m",
+                    rating: 7.6,
+                    description: "A labourer rises through the ranks of a red sandal smuggling syndicate, making enemies and allies along the way.",
+                    showtimes: ["10:00 AM", "01:45 PM", "05:30 PM"],
+                    price: 300,
+                    cast: [
+                        { name: 'Allu Arjun', role: 'Actor', image: 'https://wallpapers.com/images/hd/allu-arjun-1080-x-2280-picture-rpkbz8rbeht1mwkk.jpg' },
+                        { name: 'Fahadh Faasil', role: 'Actor', image: 'https://www.wallofcelebrities.com/celebrity/fahadh-faasil/pictures/original/fahadh-faasil_3215571.jpg' },
+                        { name: 'Rashmika Mandanna', role: 'Actor', image: 'https://wallpapers.com/images/hd/rashmika-mandanna-hd-smile-feomzugsy15rtx1e.jpg' },
+                        { name: 'Sukumar', role: 'Director', image: 'https://images.filmibeat.com/ph-big/2024/12/who-is-pushpa-2-director-sukumar-know-everything-about-the-talented-director1733288680_0.jpg' }
+                    ],
+                    comments: []
+                }
+            ];
+
+            // --- STATE MANAGEMENT ---
+            let
+                currentPage = 'movie-listing-page';
+            let
+                currentMovie = null;
+            let
+                currentShowtime = null;
+            let
+                selectedSeats = [];
+            let
+                ticketPrice = 0;
+            let
+                currentDate = null;
+
+            // --- DOM ELEMENTS ---
+            const pages = document.querySelectorAll('.page');
+            const movieGrid = document.getElementById('movie-grid');
+            const movieDetailsContent = document.getElementById('movie-details-content');
+            const dateSelectionContainer = document.getElementById('date-selection');
+            const showtimesContainer = document.getElementById('showtimes');
+            const commentsSection = document.getElementById('comments-section');
+            const backToMoviesBtn = document.getElementById('back-to-movies');
+            const backToDetailsBtn = document.getElementById('back-to-details');
+            const backToSeatsBtn = document.getElementById('back-to-seats');
+            const seatMap = document.getElementById('seat-map');
+            const bookingSummaryBanner = document.getElementById('booking-summary-banner');
+            const selectedSeatsCountEl = document.getElementById('selected-seats-count');
+            const totalPriceEl = document.getElementById('total-price');
+            const proceedBtn = document.getElementById('proceed-btn');
+            const seatMovieTitle = document.getElementById('seat-movie-title');
+            const seatMovieInfo = document.getElementById('seat-movie-info');
+            const confirmMovieTitle = document.getElementById('confirm-movie-title');
+            const confirmShowtime = document.getElementById('confirm-showtime');
+            const confirmSeats = document.getElementById('confirm-seats');
+            const confirmPrice = document.getElementById('confirm-price');
+            const paymentTotal = document.getElementById('payment-total');
+            const homeBtn = document.getElementById('home-btn');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const iconButtons = document.querySelectorAll('button[data-page]');
+
+
+            // --- SLIDESHOW ---
+            const slides = document.querySelectorAll('.slide');
+            let activeSlideIndex = 0;
+
+            function getNewImageUrl() {
+                // Using a variety of keywords to get diverse, high-quality images
+                const keywords = ['cinema', 'movie-theater', 'film-projector', 'movie-night', 'action-scene', 'film-reel', 'drama-movie'];
+                const randomKeyword = keywords[Math.floor(Math.random() * keywords.length)];
+                // Appending a timestamp ensures we get a new image and bypass the browser cache
+                return `https://source.unsplash.com/1920x1080/?${randomKeyword}&t=${new Date().getTime()}`;
+            }
+
+            function nextSlide() {
+                // Determine which slide is currently inactive
+                const inactiveSlideIndex = 1 - activeSlideIndex;
+                const inactiveSlide = slides[inactiveSlideIndex];
+
+                // Set the source for the inactive slide to a new random image
+                inactiveSlide.src = getNewImageUrl();
+
+                // When the new image has finished loading, perform the crossfade
+                inactiveSlide.onload = () => {
+                    slides[activeSlideIndex].classList.remove('active');
+                    inactiveSlide.classList.add('active');
+                    // Update the active index for the next cycle
+                    activeSlideIndex = inactiveSlideIndex;
+                };
+            }
+
+            setInterval(nextSlide, 5000); // Change slide every 5 seconds
+
+
+            // --- NAVIGATION ---
+            function navigateTo(pageId) {
+                pages.forEach(page => {
+                    page.classList.remove('active');
+                });
+                document.getElementById(pageId).classList.add('active');
+                currentPage = pageId;
+                window.scrollTo(0, 0);
+
+                // Update active nav link
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.dataset.page === pageId);
+                });
+                // If on mobile, close the menu after navigation
+                if (!mobileMenu.classList.contains('hidden')) {
+                    mobileMenu.classList.add('hidden');
+                }
+            }
+
+            // --- RENDER FUNCTIONS ---
+
+            function renderMovieGrid() {
+                movieGrid.innerHTML = '';
+                movies.forEach(movie => {
+                    const movieCard = document.createElement('div');
+                    movieCard.className = 'bg-gray-800 rounded-lg overflow-hidden shadow-lg cursor-pointer transform hover:scale-105 transition-transform duration-300';
+                    movieCard.innerHTML = `
+                        <img src="${movie.poster}" alt="${movie.title}" class="w-full h-auto object-cover">
+                        <div class="p-4">
+                            <h3 class="font-bold text-lg">${movie.title}</h3>
+                            <p class="text-sm text-gray-400">${movie.genre}</p>
+                        </div>
+                    `;
+                    movieCard.addEventListener('click', () => showMovieDetails(movie.id));
+                    movieGrid.appendChild(movieCard);
+                });
+            }
+
+            function showMovieDetails(movieId) {
+                currentMovie = movies.find(m => m.id === movieId);
+                ticketPrice = currentMovie.price;
+                movieDetailsContent.innerHTML = `
+                    <div class="md:w-1/3">
+                        <img src="${currentMovie.poster}" alt="${currentMovie.title}" class="rounded-lg shadow-xl w-full">
+                    </div>
+                    <div class="md:w-2/3">
+                        <h2 class="text-4xl font-bold mb-2">${currentMovie.title}</h2>
+                        <div class="flex items-center text-gray-400 mb-4">
+                            <i class="fas fa-star text-yellow-400 mr-1"></i><span>${currentMovie.rating}/10</span>
+                            <span class="mx-2">|</span>
+                            <span>${currentMovie.duration}</span>
+                            <span class="mx-2">|</span>
+                            <span>${currentMovie.genre}</span>
+                        </div>
+                        <p class="text-gray-300">${currentMovie.description}</p>
+                    </div>
+                `;
+
+                // The cast section is rendered separately and appended to keep the logic clean.
+                const castSection = document.createElement('div');
+                castSection.innerHTML = `
+                    <div class="mt-8">
+                         <h3 class="text-xl font-semibold mb-4 border-l-4 border-red-500 pl-3">Cast & Crew</h3>
+                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
+                            ${currentMovie.cast.map(member => `
+                                <div class="text-center">
+                                    <img src="${member.image}" alt="${member.name}" class="w-24 h-36 object-cover rounded-lg mx-auto mb-2 shadow-md transition-transform duration-300 hover:scale-105">
+                                    <p class="font-semibold">${member.name}</p>
+                                    <p class="text-sm text-gray-400">${member.role}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                movieDetailsContent.appendChild(castSection);
+
+                renderDateSelection(); // Render the date options
+
+                showtimesContainer.innerHTML = `
+                     <h3 class="text-xl font-semibold mb-4 border-l-4 border-red-500 pl-3">Select a Showtime</h3>
+                     <div class="flex flex-wrap gap-4">
+                        ${currentMovie.showtimes.map(time => `
+                            <button class="showtime-btn border-2 border-gray-600 text-gray-300 py-2 px-6 rounded-lg hover:bg-red-600 hover:border-red-600 transition duration-300" data-time="${time}">
+                                ${time}
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+
+                // Render the comments section structure
+                commentsSection.innerHTML = `
+                    <h3 class="text-xl font-semibold mb-4 border-l-4 border-red-500 pl-3">User Reviews</h3>
+                    <div id="comments-list" class="space-y-4 mb-6">
+                        <!-- Comments will be rendered by renderComments() -->
+                    </div>
+                    <div class="bg-gray-800/50 p-4 rounded-lg">
+                        <h4 class="font-semibold mb-2">Leave a Review</h4>
+                        <textarea id="comment-input" class="w-full bg-gray-700 rounded border border-gray-600 focus:border-red-500 p-2 text-white" rows="3" placeholder="Write your review here..."></textarea>
+                        <button id="post-comment-btn" class="mt-2 bg-red-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-red-700 transition-colors">Post Review</button>
+                    </div>
+                `;
+
+                renderComments(); // Initial render of comments
+                navigateTo('movie-details-page');
+            }
+
+            function renderDateSelection() {
+                const dates = [];
+                for (let i = 0; i < 7; i++) {
+                    const date = new Date();
+                    date.setDate(date.getDate() + i);
+                    dates.push(date);
+                }
+
+                dateSelectionContainer.innerHTML = `
+                    <h3 class="text-xl font-semibold mb-4 border-l-4 border-red-500 pl-3">Select a Date</h3>
+                    <div class="flex space-x-3 overflow-x-auto pb-2">
+                        ${dates.map((date, index) => {
+                            const day = date.toLocaleDateString('en-US', { weekday: 'short' });
+                            const dayOfMonth = date.getDate();
+                            const month = date.toLocaleDateString('en-US', { month: 'short' });
+                            const fullDate = date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                            
+                            // Set the first date as active by default
+                            if (index === 0) {
+                                currentDate = fullDate;
+                            }
+
+                            return `
+                                <button class="date-btn flex flex-col items-center justify-center p-3 rounded-lg w-20 h-24 transition-colors duration-300 ${index === 0 ? 'bg-red-600' : 'bg-gray-700 hover:bg-gray-600'}" data-date="${fullDate}">
+                                    <span class="font-semibold text-sm">${day}</span>
+                                    <span class="font-bold text-2xl">${dayOfMonth}</span>
+                                    <span class="text-sm">${month}</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            function renderComments() {
+                const commentsList = document.getElementById('comments-list');
+                if (commentsList && currentMovie) {
+                     commentsList.innerHTML = (currentMovie.comments && currentMovie.comments.length > 0) ? currentMovie.comments.map(comment => `
+                        <div class="bg-gray-800 p-4 rounded-lg flex items-start space-x-4 animate-fade-in">
+                            <img src="${comment.avatar}" alt="${comment.user}" class="w-10 h-10 rounded-full">
+                            <div>
+                                <div class="flex items-center space-x-2">
+                                    <p class="font-semibold">${comment.user}</p>
+                                    <p class="text-xs text-gray-400">${comment.timestamp}</p>
+                                </div>
+                                <p class="text-gray-300 mt-1">${comment.text}</p>
+                            </div>
+                        </div>
+                    `).join('') : '<p class="text-gray-400">No reviews yet. Be the first to comment!</p>';
+                }
+            }
+
+
+            function renderSeatSelection() {
+                selectedSeats = [];
+                seatMovieTitle.textContent = currentMovie.title;
+                seatMovieInfo.textContent = `Cinema 1 | ${currentDate} | ${currentShowtime}`;
+
+                seatMap.innerHTML = '';
+                // 10 rows, 16 seats per row, with some gaps for aisles
+                for (let i = 0; i < 10; i++) {
+                    for (let j = 0; j < 16; j++) {
+                        // Create aisles
+                        if (j === 2 || j === 13) {
+                            const gap = document.createElement('div');
+                            seatMap.appendChild(gap);
+                            continue;
+                        }
+                        const seat = document.createElement('div');
+                        const seatId = `${String.fromCharCode(65 + i)}${j}`;
+                        seat.className = 'seat w-5 h-5 md:w-6 md:h-6 bg-gray-700 rounded-sm cursor-pointer';
+                        seat.dataset.seatId = seatId;
+                        
+                        // Randomly make some seats already booked
+                        if (Math.random() > 0.8) {
+                            seat.classList.add('booked');
+                        }
+
+                        seatMap.appendChild(seat);
+                    }
+                }
+                updateBookingSummary();
+                navigateTo('seat-selection-page');
+            }
+
+            function renderPaymentPage() {
+                const total = selectedSeats.length * ticketPrice;
+                paymentTotal.textContent = total;
+                navigateTo('payment-page');
+            }
+
+            // --- EVENT HANDLERS ---
+            backToMoviesBtn.addEventListener('click', () => {
+                 navigateTo('movie-listing-page');
+                 currentMovie = null;
+            });
+
+            backToDetailsBtn.addEventListener('click', () => {
+                navigateTo('movie-details-page');
+                bookingSummaryBanner.classList.add('translate-y-full');
+            });
+            
+            backToSeatsBtn.addEventListener('click', () => {
+                navigateTo('seat-selection-page');
+            });
+
+            homeBtn.addEventListener('click', () => {
+                navigateTo('movie-listing-page');
+                currentMovie = null;
+                currentShowtime = null;
+                selectedSeats = [];
+                currentDate = null;
+            });
+
+            showtimesContainer.addEventListener('click', (e) => {
+                if (e.target.classList.contains('showtime-btn')) {
+                    currentShowtime = e.target.dataset.time;
+                    renderSeatSelection();
+                }
+            });
+
+            dateSelectionContainer.addEventListener('click', (e) => {
+                const dateBtn = e.target.closest('.date-btn');
+                if (dateBtn) {
+                    // Update state
+                    currentDate = dateBtn.dataset.date;
+                    
+                    // Update styles
+                    document.querySelectorAll('.date-btn').forEach(btn => btn.classList.remove('bg-red-600'));
+                    document.querySelectorAll('.date-btn').forEach(btn => btn.classList.add('bg-gray-700', 'hover:bg-gray-600'));
+                    dateBtn.classList.remove('bg-gray-700', 'hover:bg-gray-600');
+                    dateBtn.classList.add('bg-red-600');
+                }
+            });
+
+            seatMap.addEventListener('click', (e) => {
+                const seat = e.target;
+                if (seat.classList.contains('seat') && !seat.classList.contains('booked')) {
+                    const seatId = seat.dataset.seatId;
+
+                    if (selectedSeats.includes(seatId)) {
+                        // Deselect seat
+                        selectedSeats = selectedSeats.filter(s => s !== seatId);
+                        seat.classList.remove('selected');
+                    } else {
+                        // Select seat
+                        selectedSeats.push(seatId);
+                        seat.classList.add('selected');
+                    }
+                    updateBookingSummary();
+                }
+            });
+
+            document.getElementById('movie-details-page').addEventListener('click', (e) => {
+                if (e.target.id === 'post-comment-btn') {
+                    const commentInput = document.getElementById('comment-input');
+                    const commentText = commentInput.value.trim();
+
+                    if (commentText && currentMovie) {
+                        const newComment = {
+                            user: 'You',
+                            avatar: 'https://placehold.co/40x40/457B9D/FFFFFF?text=U',
+                            timestamp: 'Just now',
+                            text: commentText
+                        };
+
+                        if (!currentMovie.comments) {
+                            currentMovie.comments = [];
+                        }
+                        currentMovie.comments.push(newComment);
+                        commentInput.value = '';
+                        renderComments();
+                    }
+                }
+            });
+
+            function updateBookingSummary() {
+                const count = selectedSeats.length;
+                selectedSeatsCountEl.textContent = count;
+                totalPriceEl.textContent = count * ticketPrice;
+                
+                if(count > 0) {
+                    proceedBtn.disabled = false;
+                    bookingSummaryBanner.classList.remove('translate-y-full');
+                } else {
+                    proceedBtn.disabled = true;
+                    bookingSummaryBanner.classList.add('translate-y-full');
+                }
+            }
+            
+            proceedBtn.addEventListener('click', () => {
+                if (selectedSeats.length > 0) {
+                    renderPaymentPage();
+                    bookingSummaryBanner.classList.add('translate-y-full');
+                }
+            });
+
+            // --- PAYMENT PAGE LOGIC ---
+            document.getElementById('payment-options').addEventListener('click', (e) => {
+                const header = e.target.closest('.payment-option-header');
+                if (!header) return;
+
+                const content = header.nextElementSibling;
+                const icon = header.querySelector('.fa-chevron-down');
+
+                // Close all other options
+                 document.querySelectorAll('.payment-option-content').forEach(item => {
+                    if (item !== content) {
+                        item.classList.add('hidden');
+                        item.previousElementSibling.querySelector('.fa-chevron-down').classList.remove('rotate-180');
+                    }
+                });
+
+                // Toggle current option
+                content.classList.toggle('hidden');
+                icon.classList.toggle('rotate-180');
+            });
+
+            document.getElementById('payment-page').addEventListener('click', (e) => {
+                if (e.target.classList.contains('pay-now-btn')) {
+                    // Simulate payment processing and go to confirmation
+                    confirmMovieTitle.textContent = currentMovie.title;
+                    confirmShowtime.textContent = `${currentDate}, ${currentShowtime}`;
+                    confirmSeats.textContent = selectedSeats.sort().join(', ');
+                    confirmPrice.textContent = selectedSeats.length * ticketPrice;
+                    navigateTo('confirmation-page');
+                }
+            });
+
+
+            // --- NAVBAR EVENT LISTENERS ---
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const pageId = e.currentTarget.dataset.page;
+                    navigateTo(pageId);
+                });
+            });
+
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            iconButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                     const pageId = e.currentTarget.dataset.page;
+                     if(pageId) {
+                        navigateTo(pageId);
+                     }
+                });
+            });
+
+
+            // --- INITIALIZATION ---
+            renderMovieGrid();
+        });
+    </script>
+</body>
+</html>
+
